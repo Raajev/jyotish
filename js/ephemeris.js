@@ -48,10 +48,13 @@ export function computeChart(utcDate, lat, lon) {
       planets.push({ ...g, lon: (rahu.lon + 180) % 360, retro: true });
       continue;
     }
+    // calc_ut returns a Float64Array: [lon, lat, dist, lonSpeed, latSpeed, distSpeed]
     const pos = swe.calc_ut(jd, ids[g.key], flags);
-    if (!pos) throw new Error('Ephemeris failed for ' + g.name + ': ' + (swe.getLastError ? swe.getLastError() : 'unknown'));
-    const lonDeg = ((Array.isArray(pos) ? pos[0] : pos.longitude) % 360 + 360) % 360;
-    const speed = Array.isArray(pos) ? pos[3] : pos.longitudeSpeed;
+    if (!pos || !Number.isFinite(pos[0])) {
+      throw new Error('Ephemeris failed for ' + g.name + ': ' + (swe.getLastError ? swe.getLastError() : 'unknown'));
+    }
+    const lonDeg = (pos[0] % 360 + 360) % 360;
+    const speed = pos[3];
     // Nodes are always retrograde by convention; Sun/Moon never are.
     const retro = g.key === 'Ra' ? true : (g.key === 'Su' || g.key === 'Mo' ? false : speed < 0);
     planets.push({ ...g, lon: lonDeg, retro });
