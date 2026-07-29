@@ -1,0 +1,48 @@
+# Jyotish Kundali Calculator
+
+Static, mobile-friendly Vedic astrology calculator. Computes lagna kundali (D1),
+navamsa (D9), planetary positions, panchanga at birth, and Vimshottari
+mahadasha/antardasha from birth date, time, and place. Calculations only, no
+predictions.
+
+Everything runs in the browser; the only network call is city lookup
+(Open-Meteo geocoding). With manual coordinates it works fully offline.
+
+## Conventions
+
+- Ayanamsa: Lahiri (Chitrapaksha)
+- Houses: whole sign, North Indian chart style
+- Rahu: mean node; Ketu = Rahu + 180
+- Dasha year: 365.25 days
+- Vara shown is the calendar weekday (sunrise rule not applied)
+
+## Run locally
+
+```
+python -m http.server 8000
+```
+
+Open http://localhost:8000 (WASM does not load over file://). To check the
+mobile layout, open http://YOUR-LAN-IP:8000 from a phone on the same network.
+
+## Verify calculations
+
+```
+node test/verify.mjs
+```
+
+Checks ephemeris anchors (equinox, ayanamsa, Mesha Sankranti), a published
+reference chart (India independence 1947), and navamsa/dasha/panchanga math.
+See test/expected.md.
+
+## Deploy
+
+Push to GitHub, enable Pages (Settings > Pages > Deploy from branch, root).
+No build step.
+
+## Licensing
+
+Planetary calculations use the [Swiss Ephemeris](https://www.astro.com/swisseph/)
+(Astrodienst AG), vendored as a WASM build from the `swisseph-wasm` npm package
+(GPL-3.0). This project is therefore GPL/AGPL-licensed; commercial use of Swiss
+Ephemeris requires a license from Astrodienst.

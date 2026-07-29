@@ -1,0 +1,65 @@
+// Thin wrapper over the vendored Swiss Ephemeris WASM build.
+// All positions returned are sidereal (Lahiri) ecliptic longitudes in degrees.
+import SwissEph from '../vendor/src/swisseph.js';
+
+let swe = null;
+
+export async function initEphemeris() {
+  if (!swe) {
+    swe = new SwissEph();
+    await swe.initSwissEph();
+    swe.set_sid_mode(swe.SE_SIDM_LAHIRI, 0, 0);
+  }
+  return swe;
+}
+
+export const GRAHAS = [
+  { key: 'Su', name: 'Sun' },
+  { key: 'Mo', name: 'Moon' },
+  { key: 'Ma', name: 'Mars' },
+  { key: 'Me', name: 'Mercury' },
+  { key: 'Ju', name: 'Jupiter' },
+  { key: 'Ve', name: 'Venus' },
+  { key: 'Sa', name: 'Saturn' },
+  { key: 'Ra', name: 'Rahu' },
+  { key: 'Ke', name: 'Ketu' },
+];
+
+// utcDate: JS Date (an instant). lat/lon in degrees, east/north positive.
+export function computeChart(utcDate, lat, lon) {
+  const jd = swe.julday(
+    utcDate.getUTCFullYear(),
+    utcDate.getUTCMonth() + 1,
+    utcDate.getUTCDate(),
+    utcDate.getUTCHours() + utcDate.getUTCMinutes() / 60 + utcDate.getUTCSeconds() / 3600
+  );
+
+  const flags = swe.SEFLG_SWIEPH | swe.SEFLG_SIDEREAL | swe.SEFLG_SPEED;
+
+  const ids = {
+    Su: swe.SE_SUN, Mo: swe.SE_MOON, Ma: swe.SE_MARS, Me: swe.SE_MERCURY,
+    Ju: swe.SE_JUPITER, Ve: swe.SE_VENUS, Sa: swe.SE_SATURN, Ra: swe.SE_MEAN_NODE,
+  };
+
+  const planets = [];
+  for (const g of GRAHAS) {
+    if (g.key === 'Ke') {
+      const rahu = planets.find(p => p.key === 'Ra');
+      planets.push({ ...g, lon: (rahu.lon + 180) % 360, retro: true });
+      continue;
+    }
+    const pos = swe.calc_ut(jd, ids[g.key], flags);
+    if (!pos) throw new Error('Ephemeris failed for ' + g.name + ': ' + (swe.getLastError ? swe.getLastError() : 'unknown'));
+    const lonDeg = ((Array.isArray(pos) ? pos[0] : pos.longitude) % 360 + 360) % 360;
+    const speed = Array.isArray(pos) ? pos[3] : pos.longitudeSpeed;
+    // Nodes are always retrograde by convention; Sun/Moon never are.
+    const retro = g.key === 'Ra' ? true : (g.key === 'Su' || g.key === 'Mo' ? false : speed < 0);
+    planets.push({ ...g, lon: lonDeg, retro });
+  }
+
+  const houses = swe.houses_ex(jd, swe.SEFLG_SIDEREAL | swe.SEFLG_SWIEPH, lat, lon, 'W');
+  const asc = ((houses.ascmc[0] % 360) + 360) % 360;
+  const ayanamsa = swe.get_ayanamsa_ut(jd);
+
+  return { jd, planets, asc, ayanamsa };
+}

@@ -1,0 +1,163 @@
+:root {
+  --bg: #faf7f2;
+  --fg: #2b2320;
+  --muted: #7a6f66;
+  --accent: #b3541e;
+  --card: #ffffff;
+  --line: #e2d9cf;
+  --chart-line: #8a5a33;
+  --chart-planet: #1d4e89;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17130f;
+    --fg: #ece5dc;
+    --muted: #a2968a;
+    --accent: #e0813f;
+    --card: #211b16;
+    --line: #3a3129;
+    --chart-line: #c9985f;
+    --chart-planet: #7fb3e8;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  line-height: 1.5;
+}
+header, main, footer {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+header { padding-top: 1.5rem; }
+h1 { margin: 0; font-size: 1.6rem; color: var(--accent); }
+.tagline { margin: 0.2rem 0 1rem; color: var(--muted); font-size: 0.9rem; }
+h2 { font-size: 1.15rem; margin: 1.6rem 0 0.5rem; }
+
+form {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; flex: 1; }
+input {
+  font: inherit;
+  padding: 0.55rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  width: 100%;
+}
+.field-row { display: flex; gap: 0.8rem; flex-wrap: wrap; }
+.field-row label { min-width: 140px; }
+
+.place-results {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.place-results button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.5rem 0.7rem;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+.place-results button:last-child { border-bottom: none; }
+.place-results button:hover { background: var(--bg); }
+.place-chosen { margin: 0; font-size: 0.85rem; color: var(--accent); }
+.place-chosen:empty { display: none; }
+
+details summary { cursor: pointer; font-size: 0.9rem; color: var(--muted); }
+details[open] summary { margin-bottom: 0.6rem; }
+details .field-row { margin-bottom: 0.6rem; }
+
+button[type="submit"] {
+  font: inherit;
+  font-weight: 600;
+  padding: 0.7rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+button[type="submit"]:disabled { opacity: 0.6; cursor: wait; }
+.status { margin: 0; font-size: 0.85rem; color: var(--muted); min-height: 1.2em; }
+.status.error { color: #c0392b; }
+
+.panchanga {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+.panchanga span {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.82rem;
+}
+.panchanga b { color: var(--accent); font-weight: 600; }
+
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.charts figure { margin: 0; }
+.charts figcaption {
+  text-align: center;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+  font-size: 0.95rem;
+}
+.charts svg { width: 100%; height: auto; display: block; }
+
+.table-wrap { overflow-x: auto; }
+table {
+  border-collapse: collapse;
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 0.88rem;
+}
+th, td { padding: 0.45rem 0.6rem; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
+tbody tr:last-child td { border-bottom: none; }
+
+#dasha-table tr.maha { cursor: pointer; }
+#dasha-table tr.maha:hover td { background: var(--bg); }
+#dasha-table tr.maha td:first-child::before { content: "\25B8  "; color: var(--muted); }
+#dasha-table tr.maha.open td:first-child::before { content: "\25BE  "; }
+#dasha-table tr.antar td { color: var(--muted); font-size: 0.82rem; }
+#dasha-table tr.antar td:first-child { padding-left: 1.8rem; }
+#dasha-table tr.current td { font-weight: 600; }
+
+footer {
+  margin-top: 2.5rem;
+  padding-bottom: 1.5rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+footer a { color: inherit; }
+
+.hint { font-size: 0.8rem; color: var(--muted); margin: 0 0 0.4rem; }

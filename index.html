@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jyotish Kundali Calculator</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1>Jyotish Kundali</h1>
+  <p class="tagline">Lagna kundali, navamsa &amp; Vimshottari dasha &mdash; Lahiri ayanamsa, Swiss Ephemeris</p>
+</header>
+
+<main>
+  <form id="birth-form" autocomplete="off">
+    <div class="field-row">
+      <label>Date of birth
+        <input type="date" id="in-date" required>
+      </label>
+      <label>Time of birth
+        <input type="time" id="in-time" required step="60">
+      </label>
+    </div>
+
+    <label>Place of birth
+      <input type="text" id="in-place" placeholder="City name, e.g. Jaipur" spellcheck="false">
+    </label>
+    <div id="place-results" class="place-results" hidden></div>
+    <p id="place-chosen" class="place-chosen"></p>
+
+    <details id="manual-loc">
+      <summary>Enter coordinates manually</summary>
+      <div class="field-row">
+        <label>Latitude
+          <input type="number" id="in-lat" step="any" min="-90" max="90" placeholder="26.9124">
+        </label>
+        <label>Longitude
+          <input type="number" id="in-lon" step="any" min="-180" max="180" placeholder="75.7873">
+        </label>
+      </div>
+      <label>Timezone (IANA)
+        <input type="text" id="in-tz" placeholder="Asia/Kolkata" list="tz-list">
+      </label>
+      <datalist id="tz-list"></datalist>
+    </details>
+
+    <button type="submit" id="btn-calc">Calculate</button>
+    <p id="status" class="status"></p>
+  </form>
+
+  <section id="results" hidden>
+    <div id="panchanga" class="panchanga"></div>
+
+    <div class="charts">
+      <figure>
+        <figcaption>Lagna Kundali (D1)</figcaption>
+        <div id="chart-d1"></div>
+      </figure>
+      <figure>
+        <figcaption>Navamsa (D9)</figcaption>
+        <div id="chart-d9"></div>
+      </figure>
+    </div>
+
+    <h2>Planetary Positions</h2>
+    <div class="table-wrap">
+      <table id="planet-table">
+        <thead>
+          <tr><th>Graha</th><th>Sign</th><th>Degree</th><th>Nakshatra</th><th>Pada</th><th>Navamsa</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <h2>Vimshottari Mahadasha</h2>
+    <p class="hint">Tap a mahadasha row to see its antardashas.</p>
+    <div class="table-wrap">
+      <table id="dasha-table">
+        <thead>
+          <tr><th>Mahadasha</th><th>From</th><th>To</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Calculations only, no predictions. Powered by <a href="https://www.astro.com/swisseph/" rel="noopener">Swiss Ephemeris</a> (AGPL/GPL). Ayanamsa: Lahiri (Chitrapaksha). Houses: whole sign. Rahu: mean node.</p>
+</footer>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
