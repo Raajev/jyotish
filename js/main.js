@@ -62,7 +62,10 @@ $('birth-form').addEventListener('submit', async ev => {
   $('btn-calc').disabled = true;
 
   try {
-    const [y, m, d] = $('in-date').value.split('-').map(Number);
+    const [d, m, y] = $('in-date').value.trim().split('-').map(Number);
+    if (!d || !m || !y || d > 31 || m > 12 || y < 100) {
+      throw new Error('Enter the date as dd-mm-yyyy, e.g. 15-08-1947.');
+    }
     const [hh, mm] = $('in-time').value.split(':').map(Number);
 
     // Manual coordinates override the searched place.
