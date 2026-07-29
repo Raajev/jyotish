@@ -82,6 +82,47 @@ export function vimshottari(moonLon, birth) {
   return mahas;
 }
 
+// ---------- Avakahada attributes (fixed lookups from Moon's rasi/nakshatra) ----------
+
+const VARNAS = ['Kshatriya', 'Vaishya', 'Shudra', 'Brahmin']; // fire, earth, air, water
+const TATVAS = ['Agni (fire)', 'Prithvi (earth)', 'Vayu (air)', 'Jala (water)'];
+
+const VASHYAS = [
+  'Chatushpada', 'Chatushpada', 'Manava', 'Jalachara', 'Vanachara', 'Manava',
+  'Manava', 'Keeta', 'Chatushpada', 'Jalachara', 'Manava', 'Jalachara',
+];
+
+// Yoni animal per nakshatra (Ashwini..Revati).
+const YONIS = [
+  'Ashwa (horse)', 'Gaja (elephant)', 'Mesha (sheep)', 'Sarpa (serpent)', 'Sarpa (serpent)',
+  'Shwana (dog)', 'Marjara (cat)', 'Mesha (sheep)', 'Marjara (cat)', 'Mushaka (rat)',
+  'Mushaka (rat)', 'Gau (cow)', 'Mahisha (buffalo)', 'Vyaghra (tiger)', 'Mahisha (buffalo)',
+  'Vyaghra (tiger)', 'Mriga (deer)', 'Mriga (deer)', 'Shwana (dog)', 'Vanara (monkey)',
+  'Nakula (mongoose)', 'Vanara (monkey)', 'Simha (lion)', 'Ashwa (horse)', 'Simha (lion)',
+  'Gau (cow)', 'Gaja (elephant)',
+];
+
+// Gana per nakshatra: D = Deva, M = Manushya, R = Rakshasa.
+const GANAS = 'DMRMDMDDRRMMDRDRDRRMMDRRMMD'.split('').map(
+  c => ({ D: 'Deva', M: 'Manushya', R: 'Rakshasa' }[c])
+);
+
+// Nadi repeats in a fixed 9-nakshatra pattern.
+const NADI_PATTERN = ['Adi', 'Madhya', 'Antya', 'Antya', 'Madhya', 'Adi', 'Adi', 'Madhya', 'Antya'];
+
+export function avakahada(moonLon) {
+  const rasi = rasiOf(moonLon);
+  const nak = nakshatraOf(moonLon);
+  return {
+    varna: VARNAS[rasi % 4],
+    vashya: VASHYAS[rasi],
+    yoni: YONIS[nak],
+    gana: GANAS[nak],
+    nadi: NADI_PATTERN[nak % 9],
+    tatva: TATVAS[rasi % 4],
+  };
+}
+
 // ---------- Panchanga ----------
 
 const TITHIS = [

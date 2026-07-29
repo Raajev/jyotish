@@ -1,7 +1,7 @@
 import { initEphemeris, computeChart, GRAHAS } from './ephemeris.js';
 import {
   SIGNS, NAKSHATRAS, rasiOf, nakshatraOf, padaOf, navamsaRasiOf,
-  fmtDegree, vimshottari, panchanga,
+  fmtDegree, vimshottari, panchanga, avakahada,
 } from './jyotish.js';
 import { renderNorthIndian } from './chart.js';
 import { searchPlace, localToUtc, isValidTimezone } from './geocode.js';
@@ -108,6 +108,17 @@ function render(chart, birth) {
     ['Yoga', pan.yoga],
     ['Karana', pan.karana],
     ['Ayanamsa', fmtDegree(ayanamsa) + ' (Lahiri)'],
+  ].map(([k, v]) => `<span>${k}: <b>${v}</b></span>`).join('');
+
+  // Avakahada strip (Moon-derived attributes)
+  const av = avakahada(moon.lon);
+  $('avakahada').innerHTML = [
+    ['Varna', av.varna],
+    ['Vashya', av.vashya],
+    ['Yoni', av.yoni],
+    ['Gana', av.gana],
+    ['Nadi', av.nadi],
+    ['Tatva', av.tatva],
   ].map(([k, v]) => `<span>${k}: <b>${v}</b></span>`).join('');
 
   // Charts

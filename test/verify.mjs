@@ -2,6 +2,7 @@
 import SwissEph from '../vendor/src/swisseph.js';
 import {
   SIGNS, NAKSHATRAS, rasiOf, nakshatraOf, padaOf, navamsaRasiOf, vimshottari, panchanga,
+  avakahada,
 } from '../js/jyotish.js';
 
 let pass = 0, fail = 0;
@@ -84,6 +85,21 @@ check('pada: 3.4 deg -> pada 2', padaOf(3.4) === 2);
   check('panchanga: phase 174 deg -> Purnima', p.tithi === 'Purnima', p.tithi);
   const p2 = panchanga(10, 10 + 355, new Date(2025, 0, 28)); // phase 355 -> Amavasya
   check('panchanga: phase 355 deg -> Amavasya', p2.tithi === 'Amavasya', p2.tithi);
+}
+
+// 8. Avakahada: Moon in Pushya (Cancer), as in the India 1947 chart.
+{
+  const av = avakahada(93.98); // 3.98 deg Cancer, Pushya
+  check('avakahada: Cancer Moon -> Brahmin varna', av.varna === 'Brahmin', av.varna);
+  check('avakahada: Cancer Moon -> Jalachara vashya', av.vashya === 'Jalachara', av.vashya);
+  check('avakahada: Pushya -> Mesha yoni', av.yoni === 'Mesha (sheep)', av.yoni);
+  check('avakahada: Pushya -> Deva gana', av.gana === 'Deva', av.gana);
+  check('avakahada: Pushya -> Madhya nadi', av.nadi === 'Madhya', av.nadi);
+  check('avakahada: Cancer Moon -> Jala tatva', av.tatva === 'Jala (water)', av.tatva);
+  const av2 = avakahada(5); // Ashwini, Aries
+  check('avakahada: Aries Moon -> Kshatriya / Chatushpada / Adi',
+    av2.varna === 'Kshatriya' && av2.vashya === 'Chatushpada' && av2.nadi === 'Adi',
+    `${av2.varna}/${av2.vashya}/${av2.nadi}`);
 }
 
 swe.close();
