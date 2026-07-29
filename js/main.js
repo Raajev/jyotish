@@ -10,6 +10,18 @@ const $ = id => document.getElementById(id);
 let chosenPlace = null; // {label, lat, lon, tz}
 let ephemerisReady = initEphemeris(); // start loading WASM immediately
 
+// Show the date order this browser's locale uses in the native date field.
+{
+  const parts = new Intl.DateTimeFormat(undefined, {
+    day: '2-digit', month: '2-digit', year: 'numeric',
+  }).formatToParts(new Date(2000, 0, 2));
+  const order = parts
+    .filter(p => ['day', 'month', 'year'].includes(p.type))
+    .map(p => ({ day: 'dd', month: 'mm', year: 'yyyy' }[p.type]))
+    .join('-');
+  $('date-format-hint').textContent = '(' + order + ')';
+}
+
 // Populate timezone datalist for manual entry.
 if (typeof Intl.supportedValuesOf === 'function') {
   const dl = $('tz-list');
@@ -62,10 +74,7 @@ $('birth-form').addEventListener('submit', async ev => {
   $('btn-calc').disabled = true;
 
   try {
-    const [d, m, y] = $('in-date').value.trim().split('-').map(Number);
-    if (!d || !m || !y || d > 31 || m > 12 || y < 100) {
-      throw new Error('Enter the date as dd-mm-yyyy, e.g. 15-08-1947.');
-    }
+    const [y, m, d] = $('in-date').value.split('-').map(Number);
     const [hh, mm] = $('in-time').value.split(':').map(Number);
 
     // Manual coordinates override the searched place.

@@ -15,10 +15,8 @@
 <main>
   <form id="birth-form" autocomplete="off">
     <div class="field-row">
-      <label>Date of birth (dd-mm-yyyy)
-        <input type="text" id="in-date" required inputmode="numeric"
-               placeholder="dd-mm-yyyy" pattern="\d{1,2}-\d{1,2}-\d{4}"
-               title="Enter date as dd-mm-yyyy, e.g. 15-08-1947">
+      <label>Date of birth <span id="date-format-hint"></span>
+        <input type="date" id="in-date" required>
       </label>
       <label>Time of birth
         <input type="time" id="in-time" required step="60">
