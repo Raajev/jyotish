@@ -1,8 +1,12 @@
 // Node verification of ephemeris + jyotish math. Run: node test/verify.mjs
+import { readFileSync } from 'node:fs';
 import SwissEph from '../vendor/src/swisseph.js';
+import { initEphemeris, setAyanamsa, computeChart, saturnSignSpans } from '../js/ephemeris.js';
+import { localToUtc } from '../js/geocode.js';
+import { matchKundli } from '../js/matching.js';
 import {
   SIGNS, NAKSHATRAS, rasiOf, nakshatraOf, padaOf, navamsaRasiOf, vimshottari, panchanga,
-  avakahada,
+  avakahada, payaOf, vargaRasiOf, pratyantardashas, sadeSati,
 } from '../js/jyotish.js';
 
 let pass = 0, fail = 0;
@@ -115,6 +119,110 @@ check('pada: 3.4 deg -> pada 2', padaOf(3.4) === 2);
   };
   const wrong = NAKSHATRAS.filter((n, i) => !groups[avakahada((i + 0.5) * 360 / 27).nadi].includes(n));
   check('nadi: all 27 nakshatras match the published table', wrong.length === 0, wrong.join(', ') || '27 of 27');
+}
+
+// 10. Published charts of well-known people (test/reference-charts.json). These test the
+//     calculation, not whether the birth time is true: both sides use the same input.
+await initEphemeris();
+const arcsec = (a, b) => Math.abs((a - b + 540) % 360 - 180) * 3600;
+{
+  const ref = JSON.parse(readFileSync(new URL('./reference-charts.json', import.meta.url)));
+  // Planets and navamsa against DrikPanchang. Its lagna runs 10-16 arcmin higher than both
+  // AstroSage and the textbook formula, so the lagna is tested against AstroSage instead.
+  for (const r of ref.drikpanchang) {
+    const [y, m, d, hh, mm, ss] = r.local;
+    const chart = computeChart(localToUtc(y, m, d, hh, mm, r.tz, ss), r.lat, r.lon);
+    let worst = 0;
+    const wrongD9 = [];
+    for (const p of chart.planets) {
+      if (!(p.name in r.planets)) continue;
+      worst = Math.max(worst, arcsec(p.lon, r.planets[p.name]));
+      if (navamsaRasiOf(p.lon) !== r.navamsa[p.name]) wrongD9.push(p.name);
+    }
+    check(r.name + ': planets within 60" of DrikPanchang', worst < 60, 'worst ' + worst.toFixed(0) + '"');
+    check(r.name + ': D9 signs match DrikPanchang', wrongD9.length === 0, wrongD9.join(', ') || '8 of 8');
+  }
+  // The DrikPanchang option should match much more closely.
+  setAyanamsa('drik');
+  for (const r of ref.drikpanchang) {
+    const [y, m, d, hh, mm, ss] = r.local;
+    const { planets } = computeChart(localToUtc(y, m, d, hh, mm, r.tz, ss), r.lat, r.lon);
+    const worst = Math.max(...planets.filter(p => p.name in r.planets).map(p => arcsec(p.lon, r.planets[p.name])));
+    check(r.name + ': DrikPanchang ayanamsa within 6"', worst < 6, 'worst ' + worst.toFixed(1) + '"');
+  }
+  setAyanamsa('lahiri');
+  // Uses the UTC offset AstroSage printed, which is not always the historical one.
+  for (const r of ref.astrosage) {
+    const [y, m, d, hh, mm, ss] = r.local;
+    const utc = new Date(Date.UTC(y, m - 1, d, hh, mm, ss) - r.utcOffset * 3600000);
+    const gap = arcsec(computeChart(utc, r.lat, r.lon).asc, r.lagna);
+    check(r.name + ': lagna within 60" of AstroSage', gap < 60, gap.toFixed(0) + '"');
+  }
+}
+
+// Paya for the Moon in houses 1 to 12 from an Aquarius lagna.
+{
+  const got = Array.from({ length: 12 }, (_, i) => payaOf((10 + i) % 12 * 30 + 5, 313)[0]).join('');
+  check('paya: houses 1-12', got === 'SRTLRSTLRTSL', got);
+}
+
+// 11. Historical time zones.
+{
+  const offset = (tz, ...a) => (Date.UTC(a[0], a[1] - 1, ...a.slice(2)) - localToUtc(...a, tz)) / 60000;
+  check('time zone: India 1942 war time is +6:30', offset('Asia/Kolkata', 1942, 10, 11, 16, 0) === 390);
+  check('time zone: India 1982 is +5:30', offset('Asia/Kolkata', 1982, 1, 1, 12, 0) === 330);
+  check('time zone: London April 1926 is summer time', offset('Europe/London', 1926, 4, 21, 2, 40) === 60);
+}
+
+// 12. Divisional charts: one case per counting rule.
+{
+  const cases = [
+    [2, 5, 'Leo'], [2, 35, 'Cancer'], [3, 15, 'Leo'], [4, 10, 'Cancer'], [7, 30, 'Scorpio'],
+    [10, 0, 'Aries'], [10, 30, 'Capricorn'], [12, 3, 'Taurus'], [16, 30, 'Leo'], [20, 30, 'Sagittarius'],
+    [24, 0, 'Leo'], [24, 30, 'Cancer'], [27, 30, 'Cancer'], [30, 7, 'Aquarius'], [30, 32, 'Taurus'],
+    [40, 30, 'Libra'], [45, 60, 'Sagittarius'], [60, 1.2, 'Gemini'],
+  ];
+  const wrong = cases.filter(([n, lon, sign]) => SIGNS[vargaRasiOf(lon, n)] !== sign);
+  check('divisional charts follow the Parashari rules', wrong.length === 0,
+    wrong.map(([n, lon]) => `D${n} at ${lon}: ${SIGNS[vargaRasiOf(lon, n)]}`).join(', ') || cases.length + ' cases');
+}
+
+// 13. Pratyantardashas start with the antardasha lord and fill it without gaps.
+for (const mode of ['solar', 'calendar']) {
+  const antars = vimshottari(100, new Date(Date.UTC(2000, 0, 31, 6)), mode).flatMap(m => m.antardashas);
+  const bad = antars.filter(a => {
+    const p = pratyantardashas(a);
+    return p.length !== 9 || p[0].lord !== a.lord || +p[0].start !== +a.start || +p[8].end !== +a.end
+      || p.some((x, i) => x.end <= x.start || (i && +x.start !== +p[i - 1].end));
+  });
+  check('pratyantardashas fill all 81 antardashas (' + mode + ')', antars.length === 81 && bad.length === 0);
+}
+
+// 14. Saturn's sign changes and Sade Sati for an Aquarius Moon. Dates in IST.
+{
+  const spans = saturnSignSpans(new Date(Date.UTC(2019, 0, 1)), new Date(Date.UTC(2027, 7, 1)));
+  const ist = d => new Date(+d + 19800000).toISOString().slice(0, 10);
+  const got = spans.slice(1).map(s => ist(s.start)).join(' ');
+  check('Saturn sign changes 2020-2027',
+    got === '2020-01-24 2022-04-29 2022-07-12 2023-01-17 2025-03-29 2027-06-03', got);
+  const periods = sadeSati(spans, 10);
+  check('Sade Sati for Aquarius Moon: Jan 2020 to Jun 2027', periods.length === 1
+    && ist(periods[0].start) === '2020-01-24' && ist(periods[0].end) === '2027-06-03');
+}
+
+// 15. Guna matching, worked out by hand from the tables named in js/matching.js.
+{
+  const m = matchKundli(5, 100); // bride Ashwini, groom Pushya
+  const got = m.kootas.map(k => k.points).join(' ');
+  check('matching: Ashwini bride, Pushya groom = 29.5', got === '1 0 1.5 2 4 6 7 8' && m.total === 29.5, got);
+  check('matching: same Moon = 28, losing only Nadi', matchKundli(100, 100).total === 28);
+  const bad = [];
+  for (let b = 0; b < 12; b++) for (let g = 0; g < 12; g++) {
+    const zero = [1, 11, 4, 8, 5, 7].includes((g - b + 12) % 12); // 2/12, 5/9, 6/8
+    const pts = matchKundli(b * 30 + 1, g * 30 + 1).kootas.find(k => k.name === 'Bhakoot').points;
+    if (pts !== (zero ? 0 : 7)) bad.push(b + '-' + g);
+  }
+  check('matching: Bhakoot for all 144 sign pairs', bad.length === 0, bad.join(' '));
 }
 
 swe.close();

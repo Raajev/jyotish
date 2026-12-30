@@ -11,7 +11,9 @@ Everything runs in the browser; the only network call is city lookup
 
 ## Conventions
 
-- Ayanamsa: Lahiri (Chitrapaksha)
+- Ayanamsa: Lahiri (Chitrapaksha), Swiss Ephemeris version by default. A dropdown offers
+  DrikPanchang's version (Swiss mode 44, Lahiri VP285, plus nutation), up to about 45" lower
+- Paya: Moon's house from the lagna (1/6/11 gold, 2/5/9 silver, 3/7/10 copper, 4/8/12 iron)
 - Houses: whole sign, North Indian chart style
 - Rahu: mean node; Ketu = Rahu + 180
 - Dasha dates: 365.25-day years by default, or calendar years/months/days (selectable);
@@ -43,7 +45,9 @@ node test/verify.mjs
 ```
 
 Checks ephemeris anchors (equinox, ayanamsa, Mesha Sankranti), a published
-reference chart (India independence 1947), and navamsa/dasha/panchanga math.
+reference chart (India independence 1947), published charts of 11 well-known people
+(DrikPanchang and AstroSage, in test/reference-charts.json), historical time zones,
+and navamsa/dasha/panchanga/divisional/Sade Sati/matching math.
 See test/expected.md.
 
 ## Deploy

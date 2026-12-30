@@ -314,6 +314,16 @@ export function avakahada(moonLon) {
   };
 }
 
+// Paya by the Moon's whole-sign house from the lagna: 1/6/11 gold, 2/5/9 silver,
+// 3/7/10 copper, 4/8/12 iron.
+export function payaOf(moonLon, asc) {
+  const house = houseOf(moonLon, asc);
+  if ([1, 6, 11].includes(house)) return 'Swarna (gold)';
+  if ([2, 5, 9].includes(house)) return 'Rajat (silver)';
+  if ([3, 7, 10].includes(house)) return 'Tamra (copper)';
+  return 'Loha (iron)';
+}
+
 // ---------- Panchanga ----------
 
 const TITHIS = [

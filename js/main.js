@@ -1,7 +1,9 @@
-import { initEphemeris, computeChart, sunriseAfter, saturnSignSpans } from './ephemeris.js';
+import {
+  initEphemeris, setAyanamsa, AYANAMSA_NAMES, computeChart, sunriseAfter, saturnSignSpans,
+} from './ephemeris.js';
 import {
   SIGNS, NAKSHATRAS, rasiOf, nakshatraOf, padaOf, navamsaRasiOf,
-  fmtDegree, nearestPadaBoundary, vimshottari, dashaBalance, panchanga, avakahada,
+  fmtDegree, nearestPadaBoundary, vimshottari, dashaBalance, panchanga, avakahada, payaOf,
   pratyantardashas, sadeSati, vargaRasiOf, VARGAS, signLordOf, nakshatraLordOf, houseOf, dignityOf, isCombust,
 } from './jyotish.js';
 import { renderNorthIndian } from './chart.js';
@@ -38,6 +40,7 @@ $('birth-form').addEventListener('submit', async ev => {
     const birth = readBirth();
     const { y, m, d, lat, lon, tz, utc } = birth;
     await ephemerisReady;
+    setAyanamsa($('ayanamsa').value);
     const chart = computeChart(utc, lat, lon);
     const nextMinute = computeChart(new Date(utc.getTime() + 60000), lat, lon);
     const sunrise = sunriseAfter(localToUtc(y, m, d, 0, 0, tz), lat, lon);
@@ -55,6 +58,9 @@ $('birth-form').addEventListener('submit', async ev => {
 });
 
 $('dasha-mode').addEventListener('change', renderDasha);
+$('ayanamsa').addEventListener('change', () => {
+  if (!$('results').hidden) $('birth-form').requestSubmit();
+});
 
 // ---------- Render ----------
 
@@ -124,7 +130,7 @@ function render(chart, birth) {
     ['Nakshatra', NAKSHATRAS[nakshatraOf(moon.lon)]],
     ['Yoga', pan.yoga],
     ['Karana', pan.karana],
-    ['Ayanamsa', fmtDegree(ayanamsa) + ' (Lahiri)'],
+    ['Ayanamsa', `${fmtDegree(ayanamsa)} (${AYANAMSA_NAMES[$('ayanamsa').value]})`],
   ].map(([k, v]) => `<span>${k}: <b>${v}</b></span>`).join('');
 
   // Avakahada strip (Moon-derived attributes)
@@ -136,6 +142,7 @@ function render(chart, birth) {
     ['Gana', av.gana],
     ['Nadi', av.nadi],
     ['Tatva', av.tatva],
+    ['Paya', payaOf(moon.lon, asc)],
   ].map(([k, v]) => `<span>${k}: <b>${v}</b></span>`).join('');
 
   // Charts

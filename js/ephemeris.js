@@ -1,5 +1,6 @@
 // Thin wrapper over the vendored Swiss Ephemeris WASM build.
-// All positions returned are sidereal (Lahiri) ecliptic longitudes in degrees.
+// All positions returned are sidereal ecliptic longitudes in degrees, in the ayanamsa
+// chosen with setAyanamsa().
 import SwissEph from '../vendor/src/swisseph.js';
 
 let swe = null;
@@ -8,9 +9,28 @@ export async function initEphemeris() {
   if (!swe) {
     swe = new SwissEph();
     await swe.initSwissEph();
-    swe.set_sid_mode(swe.SE_SIDM_LAHIRI, 0, 0);
+    setAyanamsa('lahiri');
   }
   return swe;
+}
+
+// Two versions of Lahiri. 'drik' reproduces DrikPanchang's planets to about 2 arcsec:
+// Swiss Ephemeris mode 44 (Lahiri VP285), with nutation left in the positions.
+const LAHIRI_VP285 = 44;
+export const AYANAMSA_NAMES = { lahiri: 'Lahiri', drik: 'Lahiri, DrikPanchang style' };
+let ayanamsaKind = 'lahiri';
+
+export function setAyanamsa(kind) {
+  if (!(kind in AYANAMSA_NAMES)) throw new Error('Unknown ayanamsa: ' + kind);
+  ayanamsaKind = kind;
+  swe.set_sid_mode(kind === 'drik' ? LAHIRI_VP285 : swe.SE_SIDM_LAHIRI, 0, 0);
+}
+
+// Degrees to add to Swiss Ephemeris sidereal positions, which leave nutation out.
+function nutationShift(jd) {
+  if (ayanamsaKind !== 'drik') return 0;
+  const SE_ECL_NUT = -1; // returns [true obliquity, mean obliquity, nutation in longitude, ...]
+  return swe.calc_ut(jd, SE_ECL_NUT, swe.SEFLG_SWIEPH)[2];
 }
 
 export const GRAHAS = [
@@ -40,9 +60,10 @@ export function saturnSignSpans(from, to) {
   const DAY = 86400000;
   const flags = swe.SEFLG_SWIEPH | swe.SEFLG_SIDEREAL;
   const signAt = ms => {
-    const pos = swe.calc_ut(ms / DAY + 2440587.5, swe.SE_SATURN, flags);
+    const jd = ms / DAY + 2440587.5;
+    const pos = swe.calc_ut(jd, swe.SE_SATURN, flags);
     if (!pos || !Number.isFinite(pos[0])) throw new Error('Ephemeris failed for Saturn');
-    return Math.floor(((pos[0] % 360) + 360) % 360 / 30);
+    return Math.floor(((pos[0] + nutationShift(jd)) % 360 + 360) % 360 / 30);
   };
   const spans = [];
   let start = from.getTime();
@@ -83,6 +104,7 @@ export function computeChart(utcDate, lat, lon) {
     Ju: swe.SE_JUPITER, Ve: swe.SE_VENUS, Sa: swe.SE_SATURN, Ra: swe.SE_MEAN_NODE,
   };
 
+  const shift = nutationShift(jd);
   const planets = [];
   for (const g of GRAHAS) {
     if (g.key === 'Ke') {
@@ -95,7 +117,8 @@ export function computeChart(utcDate, lat, lon) {
     if (!pos || !Number.isFinite(pos[0])) {
       throw new Error('Ephemeris failed for ' + g.name + ': ' + (swe.getLastError ? swe.getLastError() : 'unknown'));
     }
-    const lonDeg = (pos[0] % 360 + 360) % 360;
+    // The mean node has no nutation in either version.
+    const lonDeg = ((pos[0] + (g.key === 'Ra' ? 0 : shift)) % 360 + 360) % 360;
     const speed = pos[3];
     // Nodes are always retrograde by convention; Sun/Moon never are.
     const retro = g.key === 'Ra' ? true : (g.key === 'Su' || g.key === 'Mo' ? false : speed < 0);
@@ -103,7 +126,7 @@ export function computeChart(utcDate, lat, lon) {
   }
 
   const houses = swe.houses_ex(jd, swe.SEFLG_SIDEREAL | swe.SEFLG_SWIEPH, lat, lon, 'W');
-  const asc = ((houses.ascmc[0] % 360) + 360) % 360;
+  const asc = ((houses.ascmc[0] + shift) % 360 + 360) % 360;
   const ayanamsa = swe.get_ayanamsa_ut(jd);
 
   return { jd, planets, asc, ayanamsa };

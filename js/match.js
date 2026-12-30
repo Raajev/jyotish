@@ -1,4 +1,4 @@
-import { initEphemeris, computeChart } from './ephemeris.js';
+import { initEphemeris, setAyanamsa, computeChart } from './ephemeris.js';
 import { SIGNS, NAKSHATRAS, rasiOf, nakshatraOf, padaOf, fmtDegree, nearestPadaBoundary } from './jyotish.js';
 import { birthFieldsHtml, bindBirthFields, fillTimezones } from './birth-form.js';
 import { matchKundli } from './matching.js';
@@ -22,6 +22,7 @@ $('match-form').addEventListener('submit', async ev => {
   $('btn-match').disabled = true;
   try {
     await ephemerisReady;
+    setAyanamsa($('ayanamsa').value);
     const moon = {};
     for (const who of ['bride', 'groom']) {
       let birth;
@@ -40,6 +41,10 @@ $('match-form').addEventListener('submit', async ev => {
   } finally {
     $('btn-match').disabled = false;
   }
+});
+
+$('ayanamsa').addEventListener('change', () => {
+  if (!$('results').hidden) $('match-form').requestSubmit();
 });
 
 function render(moon) {

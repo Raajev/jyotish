@@ -1,0 +1,21 @@
+{
+  "readOn": "2026-12-30",
+  "drikpanchang": [
+    {"name":"Mahatma Gandhi","url":"https://www.drikpanchang.com/jyotisha/kundali/kundali.html?kundali-id=80018001","local":[1869,10,2,8,36,19],"tz":"Asia/Kolkata","lat":21.64194,"lon":69.60917,"planets":{"Sun":166.88917,"Moon":118.02167,"Mars":206.35944,"Mercury":191.72833,"Jupiter":28.12722,"Venus":204.39667,"Saturn":230.31778,"Rahu":102.14},"navamsa":{"Sun":2,"Moon":11,"Mars":1,"Mercury":9,"Jupiter":8,"Venus":1,"Saturn":9,"Rahu":6}},
+    {"name":"Narendra Modi","url":"https://www.drikpanchang.com/jyotisha/kundali/kundali.html?kundali-id=80018002","local":[1950,9,17,9,35,0],"tz":"Asia/Kolkata","lat":23.78556,"lon":72.63889,"planets":{"Sun":150.5275,"Moon":217.95139,"Mars":210.88278,"Mercury":150.83972,"Jupiter":306.59444,"Venus":135.6075,"Saturn":149.6375,"Rahu":335.21361},"navamsa":{"Sun":9,"Moon":5,"Mars":3,"Mercury":9,"Jupiter":7,"Venus":4,"Saturn":8,"Rahu":4}},
+    {"name":"Sachin Tendulkar","url":"https://www.drikpanchang.com/jyotisha/kundali/kundali.html?kundali-id=80019001","local":[1973,4,24,13,0,0],"tz":"Asia/Kolkata","lat":19.07278,"lon":72.8825,"planets":{"Sun":10.48917,"Moon":264.59361,"Mars":296.7,"Mercury":346.72222,"Jupiter":286.59194,"Venus":14.255,"Saturn":54.25694,"Rahu":257.75667},"navamsa":{"Sun":3,"Moon":7,"Mars":5,"Mercury":8,"Jupiter":1,"Venus":4,"Saturn":4,"Rahu":5}},
+    {"name":"Amitabh Bachchan","url":"https://www.drikpanchang.com/jyotisha/kundali/kundali.html?kundali-id=80020001","local":[1942,10,11,16,0,0],"tz":"Asia/Kolkata","lat":25.44444,"lon":81.84306,"planets":{"Sun":174.37167,"Moon":190.30861,"Mars":172.59389,"Mercury":173.6475,"Jupiter":90.52806,"Venus":165.18,"Saturn":49.22139,"Rahu":128.77278},"navamsa":{"Sun":4,"Moon":9,"Mars":3,"Mercury":4,"Jupiter":3,"Venus":1,"Saturn":2,"Rahu":2}},
+    {"name":"Swami Vivekananda","url":"https://www.drikpanchang.com/jyotisha/kundali/kundali.html?kundali-id=80021001","local":[1863,1,12,6,33,0],"tz":"Asia/Kolkata","lat":22.5625,"lon":88.36306,"planets":{"Sun":269.42111,"Moon":167.44583,"Mars":6.32139,"Mercury":281.77083,"Jupiter":184.01194,"Venus":277.10083,"Saturn":163.57139,"Rahu":232.24028},"navamsa":{"Sun":8,"Moon":2,"Mars":1,"Mercury":0,"Jupiter":7,"Venus":11,"Saturn":1,"Rahu":9}}
+  ],
+  "astrosage": [
+    {"name":"Mahatma Gandhi","url":"https://astrosage.com/celebrity-horoscope/mahatma-gandhi-birth-chart.asp","local":[1869,10,2,8,36,19],"utcOffset":5.5,"lat":21.66667,"lon":69.66667,"lagna":192.11194},
+    {"name":"Jawaharlal Nehru","url":"https://astrosage.com/celebrity-horoscope/jawaharlal-nehru-birth-chart.asp","local":[1889,11,14,23,30,0],"utcOffset":5.5,"lat":25.95,"lon":81.83333,"lagna":118.41528},
+    {"name":"Indira Gandhi","url":"https://astrosage.com/celebrity-horoscope/indira-gandhi-birth-chart.asp","local":[1917,11,19,23,11,0],"utcOffset":5.5,"lat":25.95,"lon":81.83333,"lagna":117.49667},
+    {"name":"Amitabh Bachchan","url":"https://astrosage.com/celebrity-horoscope/amitabh-bachchan-birth-chart.asp","local":[1942,10,11,16,0,0],"utcOffset":5.5,"lat":25.95,"lon":81.83333,"lagna":321.445},
+    {"name":"Sachin Tendulkar","url":"https://astrosage.com/celebrity-horoscope/sachin-tendulkar-birth-chart.asp","local":[1973,4,24,14,25,0],"utcOffset":5.5,"lat":18.96667,"lon":72.83333,"lagna":127.19194},
+    {"name":"Albert Einstein","url":"https://astrosage.com/celebrity-horoscope/albert-einstein-birth-chart.asp","local":[1879,3,14,11,30,0],"utcOffset":1,"lat":48.38333,"lon":10,"lagna":75.24778},
+    {"name":"Barack Obama","url":"https://astrosage.com/celebrity-horoscope/barack-obama-birth-chart.asp","local":[1961,8,4,19,24,0],"utcOffset":-10,"lat":21.3,"lon":-157.85,"lagna":294.73778},
+    {"name":"Steve Jobs","url":"https://astrosage.com/celebrity-horoscope/steve-jobs-birth-chart.asp","local":[1955,2,24,19,15,0],"utcOffset":-8,"lat":37.76667,"lon":-122.41667,"lagna":149.05361},
+    {"name":"Bill Gates","url":"https://astrosage.com/celebrity-horoscope/bill-gates-birth-chart.asp","local":[1955,10,28,20,58,0],"utcOffset":-8,"lat":47.6,"lon":-122.33333,"lagna":81.56056}
+  ]
+}
