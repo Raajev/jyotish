@@ -102,6 +102,21 @@ check('pada: 3.4 deg -> pada 2', padaOf(3.4) === 2);
     `${av2.varna}/${av2.vashya}/${av2.nadi}`);
 }
 
+// 9. Nadi for all 27 nakshatras, against the published grouping
+//    (saravali.github.io/astrology/koota_nadi.html).
+{
+  const groups = {
+    Adi: ['Ashwini', 'Ardra', 'Punarvasu', 'Uttara Phalguni', 'Hasta', 'Jyeshtha', 'Mula',
+      'Shatabhisha', 'Purva Bhadrapada'],
+    Madhya: ['Bharani', 'Mrigashira', 'Pushya', 'Purva Phalguni', 'Chitra', 'Anuradha',
+      'Purva Ashadha', 'Dhanishta', 'Uttara Bhadrapada'],
+    Antya: ['Krittika', 'Rohini', 'Ashlesha', 'Magha', 'Swati', 'Vishakha', 'Uttara Ashadha',
+      'Shravana', 'Revati'],
+  };
+  const wrong = NAKSHATRAS.filter((n, i) => !groups[avakahada((i + 0.5) * 360 / 27).nadi].includes(n));
+  check('nadi: all 27 nakshatras match the published table', wrong.length === 0, wrong.join(', ') || '27 of 27');
+}
+
 swe.close();
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

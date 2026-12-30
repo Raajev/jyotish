@@ -1,7 +1,8 @@
-import { initEphemeris, computeChart, GRAHAS } from './ephemeris.js';
+import { initEphemeris, computeChart, sunriseAfter } from './ephemeris.js';
 import {
   SIGNS, NAKSHATRAS, rasiOf, nakshatraOf, padaOf, navamsaRasiOf,
-  fmtDegree, nearestPadaBoundary, vimshottari, panchanga, avakahada,
+  fmtDegree, nearestPadaBoundary, vimshottari, dashaBalance, panchanga, avakahada,
+  signLordOf, nakshatraLordOf, houseOf, dignityOf, isCombust,
 } from './jyotish.js';
 import { renderNorthIndian } from './chart.js';
 import { searchPlace, localToUtc, isValidTimezone } from './geocode.js';
@@ -95,7 +96,8 @@ $('birth-form').addEventListener('submit', async ev => {
     const utc = localToUtc(y, m, d, hh, mm, tz, ss);
     const chart = computeChart(utc, lat, lon);
     const nextMinute = computeChart(new Date(utc.getTime() + 60000), lat, lon);
-    render(chart, { y, m, d, hh, mm, ss });
+    const sunrise = sunriseAfter(localToUtc(y, m, d, 0, 0, tz), lat, lon);
+    render(chart, { y, m, d, hh, mm, ss, tz, sunrise, beforeSunrise: sunrise !== null && utc < sunrise });
     renderBoundaryNotes(chart, nextMinute);
     status.textContent = '';
   } catch (err) {
@@ -164,10 +166,15 @@ function render(chart, birth) {
   // Panchanga strip
   const sun = planets.find(p => p.key === 'Su');
   const moon = planets.find(p => p.key === 'Mo');
-  const wallDate = new Date(birth.y, birth.m - 1, birth.d);
+  // The Vedic day runs from sunrise to sunrise.
+  const wallDate = new Date(birth.y, birth.m - 1, birth.d - (birth.beforeSunrise ? 1 : 0));
+  const sunriseText = birth.sunrise
+    ? birth.sunrise.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: birth.tz })
+    : 'none this day';
   const pan = panchanga(sun.lon, moon.lon, wallDate);
   $('panchanga').innerHTML = [
-    ['Vara', pan.vara],
+    ['Vara', pan.vara + (birth.beforeSunrise ? ' (before sunrise)' : '')],
+    ['Sunrise', sunriseText],
     ['Tithi', pan.tithi],
     ['Nakshatra', NAKSHATRAS[nakshatraOf(moon.lon)]],
     ['Yoga', pan.yoga],
@@ -202,13 +209,19 @@ function render(chart, birth) {
   tbody.textContent = '';
   for (const b of bodies) {
     const tr = document.createElement('tr');
+    const flags = (b.retro && b.key !== 'Ra' && b.key !== 'Ke' ? ' (R)' : '')
+      + (isCombust(b.name, b.lon, sun.lon, b.retro) ? ' (C)' : '');
     tr.innerHTML =
-      `<td>${b.name}${b.retro && b.key !== 'Ra' && b.key !== 'Ke' ? ' (R)' : ''}</td>` +
+      `<td>${b.name}${flags}</td>` +
       `<td>${SIGNS[rasiOf(b.lon)]}</td>` +
       `<td>${fmtDegree(b.lon)}</td>` +
+      `<td>${houseOf(b.lon, asc)}</td>` +
       `<td>${NAKSHATRAS[nakshatraOf(b.lon)]}</td>` +
       `<td>${padaOf(b.lon)}</td>` +
-      `<td>${SIGNS[navamsaRasiOf(b.lon)]}</td>`;
+      `<td>${SIGNS[navamsaRasiOf(b.lon)]}</td>` +
+      `<td>${signLordOf(b.lon)}</td>` +
+      `<td>${nakshatraLordOf(b.lon)}</td>` +
+      `<td>${dignityOf(b.name, b.lon) || '-'}</td>`;
     tbody.appendChild(tr);
   }
 
@@ -231,6 +244,15 @@ function renderDasha() {
   dashaBody.textContent = '';
   const now = new Date();
   const fmt = dt => dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+  const bal = dashaBalance(lastDasha.moonLon);
+  const summary = [['Balance at birth', `${bal.lord} ${bal.y}y ${bal.m}m ${bal.d}d`]];
+  const md0 = mahas.find(p => now >= p.start && now < p.end);
+  const ad0 = md0 && md0.antardashas.find(p => now >= p.start && now < p.end);
+  if (ad0 && now >= lastDasha.birth) {
+    summary.unshift(['Running now', `${md0.lord} / ${ad0.lord} until ${fmt(ad0.end)}`]);
+  }
+  $('dasha-summary').innerHTML = summary.map(([k, v]) => `<span>${k}: <b>${v}</b></span>`).join('');
 
   for (const md of mahas) {
     const tr = document.createElement('tr');

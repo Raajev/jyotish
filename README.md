@@ -16,7 +16,11 @@ Everything runs in the browser; the only network call is city lookup
 - Dasha dates: 365.25-day years by default, or calendar years/months/days (selectable);
   shown in birth-place time
 - Boundary notes: Moon and planets within 90" of a pada boundary, Lagna within 60 s of birth time
-- Vara shown is the calendar weekday (sunrise rule not applied)
+- Vara: Vedic day, sunrise to sunrise (upper limb with refraction); calendar day if the
+  Sun does not rise
+- Dignity: exalted, debilitated, own, else natural friendship with the sign lord; not given for Rahu/Ketu
+- Combust within (degrees from Sun): Moon 12, Mars 17, Mercury 14 (12 retrograde), Jupiter 11,
+  Venus 10 (8 retrograde), Saturn 15
 
 ## Run locally
 

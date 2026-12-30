@@ -25,6 +25,15 @@ export const GRAHAS = [
   { key: 'Ke', name: 'Ketu' },
 ];
 
+// First sunrise (upper limb, with refraction) in the 24 h after dayStart, a JS Date.
+// Returns null when the Sun does not rise, as in polar regions.
+export function sunriseAfter(dayStart, lat, lon) {
+  const jd = dayStart.getTime() / 86400000 + 2440587.5;
+  const t = swe.rise_trans(jd, swe.SE_SUN, '', swe.SEFLG_SWIEPH, swe.SE_CALC_RISE, [lon, lat, 0], 0, 0);
+  if (!t || !(t[0] >= jd && t[0] < jd + 1)) return null;
+  return new Date((t[0] - 2440587.5) * 86400000);
+}
+
 // utcDate: JS Date (an instant). lat/lon in degrees, east/north positive.
 export function computeChart(utcDate, lat, lon) {
   const jd = swe.julday(

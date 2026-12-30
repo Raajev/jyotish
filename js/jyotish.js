@@ -118,6 +118,63 @@ export function vimshottari(moonLon, birth, mode = 'solar') {
   return mahas;
 }
 
+// Unexpired part of the birth mahadasha, in years, months and 30-day-month days.
+export function dashaBalance(moonLon) {
+  const { lord, years } = DASHA_ORDER[nakshatraOf(moonLon) % 9];
+  const months = (1 - (moonLon % NAK_SPAN) / NAK_SPAN) * years * 12;
+  const whole = Math.floor(months);
+  return { lord, y: Math.floor(whole / 12), m: whole % 12, d: Math.floor((months - whole) * 30) };
+}
+
+export function nakshatraLordOf(lon) { return DASHA_ORDER[nakshatraOf(lon) % 9].lord; }
+
+// ---------- Lords, houses, dignity, combustion ----------
+
+const SIGN_LORDS = [
+  'Mars', 'Venus', 'Mercury', 'Moon', 'Sun', 'Mercury',
+  'Venus', 'Mars', 'Jupiter', 'Saturn', 'Saturn', 'Jupiter',
+];
+export function signLordOf(lon) { return SIGN_LORDS[rasiOf(lon)]; }
+
+// Whole-sign house, 1..12.
+export function houseOf(lon, asc) { return (rasiOf(lon) - rasiOf(asc) + 12) % 12 + 1; }
+
+// Exaltation sign; debilitation is the opposite sign.
+const EXALTED = { Sun: 0, Moon: 1, Mars: 9, Mercury: 5, Jupiter: 3, Venus: 11, Saturn: 6 };
+
+// Natural (naisargika) relations; planets not listed are neutral.
+const FRIENDS = {
+  Sun: ['Moon', 'Mars', 'Jupiter'], Moon: ['Sun', 'Mercury'], Mars: ['Sun', 'Moon', 'Jupiter'],
+  Mercury: ['Sun', 'Venus'], Jupiter: ['Sun', 'Moon', 'Mars'], Venus: ['Mercury', 'Saturn'],
+  Saturn: ['Mercury', 'Venus'],
+};
+const ENEMIES = {
+  Sun: ['Venus', 'Saturn'], Moon: [], Mars: ['Mercury'], Mercury: ['Moon'],
+  Jupiter: ['Mercury', 'Venus'], Venus: ['Sun', 'Moon'], Saturn: ['Sun', 'Moon', 'Mars'],
+};
+
+// '' for Lagna, Rahu and Ketu (traditions differ on the nodes).
+export function dignityOf(name, lon) {
+  if (!(name in EXALTED)) return '';
+  const rasi = rasiOf(lon);
+  if (rasi === EXALTED[name]) return 'Exalted';
+  if (rasi === (EXALTED[name] + 6) % 12) return 'Debilitated';
+  const lord = SIGN_LORDS[rasi];
+  if (lord === name) return 'Own';
+  if (FRIENDS[name].includes(lord)) return 'Friend';
+  return ENEMIES[name].includes(lord) ? 'Enemy' : 'Neutral';
+}
+
+// Combustion limits in degrees from the Sun: [direct, retrograde].
+const COMBUST = {
+  Moon: [12, 12], Mars: [17, 17], Mercury: [14, 12], Jupiter: [11, 11], Venus: [10, 8], Saturn: [15, 15],
+};
+export function isCombust(name, lon, sunLon, retro) {
+  if (!(name in COMBUST)) return false;
+  const gap = Math.abs((lon - sunLon + 540) % 360 - 180);
+  return gap <= COMBUST[name][retro ? 1 : 0];
+}
+
 // ---------- Avakahada attributes (fixed lookups from Moon's rasi/nakshatra) ----------
 
 const VARNAS = ['Kshatriya', 'Vaishya', 'Shudra', 'Brahmin']; // fire, earth, air, water
@@ -143,8 +200,8 @@ const GANAS = 'DMRMDMDDRRMMDRDRDRRMMDRRMMD'.split('').map(
   c => ({ D: 'Deva', M: 'Manushya', R: 'Rakshasa' }[c])
 );
 
-// Nadi repeats in a fixed 9-nakshatra pattern.
-const NADI_PATTERN = ['Adi', 'Madhya', 'Antya', 'Antya', 'Madhya', 'Adi', 'Adi', 'Madhya', 'Antya'];
+// Nadi runs forward then back, so it repeats every 6 nakshatras.
+const NADI_PATTERN = ['Adi', 'Madhya', 'Antya', 'Antya', 'Madhya', 'Adi'];
 
 export function avakahada(moonLon) {
   const rasi = rasiOf(moonLon);
@@ -154,7 +211,7 @@ export function avakahada(moonLon) {
     vashya: VASHYAS[rasi],
     yoni: YONIS[nak],
     gana: GANAS[nak],
-    nadi: NADI_PATTERN[nak % 9],
+    nadi: NADI_PATTERN[nak % 6],
     tatva: TATVAS[rasi % 4],
   };
 }
@@ -176,6 +233,7 @@ const YOGAS = [
 const KARANAS_MOVABLE = ['Bava', 'Balava', 'Kaulava', 'Taitila', 'Gara', 'Vanija', 'Vishti'];
 const VARAS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
+// localDate: any time on the Vedic day of birth (the previous day before sunrise).
 export function panchanga(sunLon, moonLon, localDate) {
   const phase = ((moonLon - sunLon) % 360 + 360) % 360;
 
