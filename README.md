@@ -13,7 +13,9 @@ Everything runs in the browser; the only network call is city lookup
 - Ayanamsa: Lahiri (Chitrapaksha)
 - Houses: whole sign, North Indian chart style
 - Rahu: mean node; Ketu = Rahu + 180
-- Dasha year: 365.25 days
+- Dasha dates: 365.25-day years by default, or calendar years/months/days (selectable);
+  shown in birth-place time
+- Boundary notes: Moon and planets within 90" of a pada boundary, Lagna within 60 s of birth time
 - Vara shown is the calendar weekday (sunrise rule not applied)
 
 ## Run locally

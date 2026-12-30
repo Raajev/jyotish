@@ -49,7 +49,7 @@ form {
   gap: 0.8rem;
 }
 label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; flex: 1; }
-input {
+input, select {
   font: inherit;
   padding: 0.55rem 0.6rem;
   border: 1px solid var(--line);
@@ -60,6 +60,18 @@ input {
 }
 .field-row { display: flex; gap: 0.8rem; flex-wrap: wrap; }
 .field-row label { min-width: 140px; }
+
+.boundary-notes {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 6px;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.88rem;
+}
+.boundary-notes[hidden] { display: none; }
+.boundary-notes ul { margin: 0.3rem 0 0; padding-left: 1.2rem; }
+.dasha-mode { max-width: 420px; margin-bottom: 0.6rem; }
 
 .place-results {
   border: 1px solid var(--line);

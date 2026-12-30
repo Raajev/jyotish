@@ -25,13 +25,23 @@ export function padaOf(lon) { return Math.floor(lon / PADA_SPAN) % 4 + 1; }
 // from Aries; equivalent to the classical movable/fixed/dual rule.
 export function navamsaRasiOf(lon) { return Math.floor(lon / PADA_SPAN) % 12; }
 
+// Truncates (never rounds up), so the text always agrees with the sign and pada shown.
 export function fmtDegree(lon) {
-  const d = degInSign(lon);
-  const deg = Math.floor(d);
-  const minFloat = (d - deg) * 60;
-  const min = Math.floor(minFloat);
-  const sec = Math.round((minFloat - min) * 60);
+  const total = Math.floor(degInSign(lon) * 3600 + 1e-6);
+  const deg = Math.floor(total / 3600);
+  const min = Math.floor(total / 60) % 60;
+  const sec = total % 60;
   return `${deg}°${String(min).padStart(2, '0')}'${String(sec).padStart(2, '0')}"`;
+}
+
+// Nearest pada boundary. arcsec: distance to it; past: true if the boundary is
+// behind lon (lower longitude); otherLon: a longitude just across it.
+export function nearestPadaBoundary(lon) {
+  const n = Math.round(lon / PADA_SPAN);
+  const gap = lon - n * PADA_SPAN;
+  const past = gap >= 0;
+  const otherLon = (n * PADA_SPAN + (past ? -0.001 : 0.001) + 360) % 360;
+  return { arcsec: Math.abs(gap) * 3600, past, otherLon };
 }
 
 // ---------- Vimshottari dasha ----------
@@ -50,28 +60,54 @@ export const DASHA_ORDER = [
 
 const YEAR_MS = 365.25 * 86400000;
 
-// moonLon: sidereal Moon longitude; birth: JS Date (instant).
+// Add (possibly fractional) months on the calendar, in the date's UTC fields.
+// The day is clamped to the month end; a fraction counts as that part of 30 days.
+function addMonths(ms, months) {
+  const whole = Math.floor(months + 1e-9);
+  const frac = Math.max(0, months - whole);
+  const d = new Date(ms);
+  const day = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + whole);
+  const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  d.setUTCDate(Math.min(day, last));
+  return d.getTime() + frac * 30 * 86400000;
+}
+
+// moonLon: sidereal Moon longitude; birth: JS Date.
+// mode 'solar': 365.25-day years. mode 'calendar': balance and periods are added
+// as calendar years/months/days, so pass birth with local time in its UTC fields.
 // Returns [{lord, start, end, antardashas: [{lord, start, end}]}] covering 120y.
-export function vimshottari(moonLon, birth) {
+export function vimshottari(moonLon, birth, mode = 'solar') {
   const nak = nakshatraOf(moonLon);
   const startIdx = nak % 9; // Ashwini -> Ketu
   const elapsedFrac = (moonLon % NAK_SPAN) / NAK_SPAN;
 
   // Virtual start of the running mahadasha (before birth).
   const firstYears = DASHA_ORDER[startIdx].years;
-  let t = birth.getTime() - elapsedFrac * firstYears * YEAR_MS;
+  const calendar = mode === 'calendar';
+  const add = (ms, years) => calendar ? addMonths(ms, years * 12) : ms + years * YEAR_MS;
+  // Calendar mode counts forward from birth to the end of the first period, then back.
+  const origin = calendar
+    ? addMonths(add(birth.getTime(), (1 - elapsedFrac) * firstYears), -firstYears * 12)
+    : birth.getTime() - elapsedFrac * firstYears * YEAR_MS;
+  let t = origin;
+  let yearsDone = 0;
 
   const mahas = [];
   for (let i = 0; i < 9; i++) {
     const { lord, years } = DASHA_ORDER[(startIdx + i) % 9];
     const start = t;
-    const end = t + years * YEAR_MS;
+    yearsDone += years;
+    const end = add(origin, yearsDone);
 
     const antardashas = [];
     let ta = start;
+    let subDone = 0;
     for (let j = 0; j < 9; j++) {
       const sub = DASHA_ORDER[(startIdx + i + j) % 9];
-      const aEnd = ta + years * sub.years / 120 * YEAR_MS;
+      subDone += sub.years;
+      const aEnd = j === 8 ? end : add(start, years * subDone / 120);
       antardashas.push({ lord: sub.lord, start: new Date(ta), end: new Date(aEnd) });
       ta = aEnd;
     }

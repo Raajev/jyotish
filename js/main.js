@@ -1,13 +1,14 @@
 import { initEphemeris, computeChart, GRAHAS } from './ephemeris.js';
 import {
   SIGNS, NAKSHATRAS, rasiOf, nakshatraOf, padaOf, navamsaRasiOf,
-  fmtDegree, vimshottari, panchanga, avakahada,
+  fmtDegree, nearestPadaBoundary, vimshottari, panchanga, avakahada,
 } from './jyotish.js';
 import { renderNorthIndian } from './chart.js';
 import { searchPlace, localToUtc, isValidTimezone } from './geocode.js';
 
 const $ = id => document.getElementById(id);
 let chosenPlace = null; // {label, lat, lon, tz}
+let lastDasha = null; // {moonLon, birth} of the chart on screen
 let ephemerisReady = initEphemeris(); // start loading WASM immediately
 
 // Show the date order this browser's locale uses in the native date field.
@@ -77,6 +78,8 @@ $('birth-form').addEventListener('submit', async ev => {
     const [y, m, d] = $('in-date').value.split('-').map(Number);
     const [hh, mm] = $('in-time').value.split(':').map(Number);
 
+    const ss = $('in-sec').value === '' ? 0 : Number($('in-sec').value);
+
     // Manual coordinates override the searched place.
     let lat = parseFloat($('in-lat').value);
     let lon = parseFloat($('in-lon').value);
@@ -89,9 +92,11 @@ $('birth-form').addEventListener('submit', async ev => {
     if (!isValidTimezone(tz)) throw new Error('Unknown timezone: ' + tz);
 
     await ephemerisReady;
-    const utc = localToUtc(y, m, d, hh, mm, tz);
+    const utc = localToUtc(y, m, d, hh, mm, tz, ss);
     const chart = computeChart(utc, lat, lon);
-    render(chart, { y, m, d, hh, mm, tz });
+    const nextMinute = computeChart(new Date(utc.getTime() + 60000), lat, lon);
+    render(chart, { y, m, d, hh, mm, ss });
+    renderBoundaryNotes(chart, nextMinute);
     status.textContent = '';
   } catch (err) {
     status.textContent = err.message;
@@ -101,7 +106,55 @@ $('birth-form').addEventListener('submit', async ev => {
   }
 });
 
+$('dasha-mode').addEventListener('change', renderDasha);
+
 // ---------- Render ----------
+
+// Other software can differ by about this much, enough to change a pada.
+const BOUNDARY_ARCSEC = 90;
+// The Lagna moves fast, so it is judged by birth-time error instead.
+const LAGNA_SECONDS = 60;
+
+function renderBoundaryNotes(chart, nextMinute) {
+  const box = $('boundary-notes');
+  const list = box.querySelector('ul');
+  list.textContent = '';
+  const bodies = [{ key: 'La', name: 'Lagna', lon: chart.asc }, ...chart.planets];
+  const later = { La: nextMinute.asc };
+  for (const p of nextMinute.planets) later[p.key] = p.lon;
+
+  for (const b of bodies) {
+    const { arcsec, past, otherLon } = nearestPadaBoundary(b.lon);
+    const timed = b.key === 'La' || b.key === 'Mo';
+    // Arcseconds moved per second of birth time.
+    const rate = ((later[b.key] - b.lon + 360) % 360) * 60;
+    const secs = arcsec / rate;
+    if (b.key === 'La' ? secs > LAGNA_SECONDS : arcsec > BOUNDARY_ARCSEC) continue;
+
+    const place = lon => `${NAKSHATRAS[nakshatraOf(lon)]} pada ${padaOf(lon)}`;
+    let text = `${b.name} is ${fmtGap(arcsec)} ${past ? 'past the start' : 'before the end'} of ${place(b.lon)}. `;
+    text += timed
+      ? `A birth time about ${Math.max(1, Math.round(secs))} s ${past ? 'earlier' : 'later'} would give `
+      : 'Other software may show ';
+    text += `${place(otherLon)}, navamsa ${SIGNS[navamsaRasiOf(otherLon)]} instead of ${SIGNS[navamsaRasiOf(b.lon)]}`;
+    if (rasiOf(otherLon) !== rasiOf(b.lon)) {
+      text += `, and sign ${SIGNS[rasiOf(otherLon)]} instead of ${SIGNS[rasiOf(b.lon)]}`;
+    }
+    text += '.';
+    if (b.key === 'Mo' && nakshatraOf(otherLon) !== nakshatraOf(b.lon)) {
+      text += ' The birth mahadasha would change too.';
+    }
+    const li = document.createElement('li');
+    li.textContent = text;
+    list.appendChild(li);
+  }
+  box.hidden = list.children.length === 0;
+}
+
+function fmtGap(arcsec) {
+  const s = Math.round(arcsec);
+  return s < 60 ? `${s}"` : `${Math.floor(s / 60)}'${String(s % 60).padStart(2, '0')}"`;
+}
 
 function render(chart, birth) {
   const { planets, asc, ayanamsa } = chart;
@@ -159,13 +212,25 @@ function render(chart, birth) {
     tbody.appendChild(tr);
   }
 
-  // Vimshottari dasha
-  const birthInstant = localToUtc(birth.y, birth.m, birth.d, birth.hh, birth.mm, birth.tz);
-  const mahas = vimshottari(moon.lon, birthInstant);
+  // Vimshottari dasha. Birth wall-clock time is held in UTC fields so that
+  // dates are those of the birth place, whatever the viewer's timezone.
+  lastDasha = {
+    moonLon: moon.lon,
+    birth: new Date(Date.UTC(birth.y, birth.m - 1, birth.d, birth.hh, birth.mm, birth.ss)),
+  };
+  renderDasha();
+
+  $('results').hidden = false;
+  $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderDasha() {
+  if (!lastDasha) return;
+  const mahas = vimshottari(lastDasha.moonLon, lastDasha.birth, $('dasha-mode').value);
   const dashaBody = $('dasha-table').querySelector('tbody');
   dashaBody.textContent = '';
   const now = new Date();
-  const fmt = dt => dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  const fmt = dt => dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
   for (const md of mahas) {
     const tr = document.createElement('tr');
@@ -190,7 +255,4 @@ function render(chart, birth) {
     dashaBody.appendChild(tr);
     antarRows.forEach(r => dashaBody.appendChild(r));
   }
-
-  $('results').hidden = false;
-  $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }

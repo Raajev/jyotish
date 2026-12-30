@@ -28,11 +28,12 @@ function tzOffsetMinutes(tz, utcDate) {
 }
 
 // Convert a wall-clock birth time in `tz` to a UTC instant.
-export function localToUtc(y, m, d, hh, mm, tz) {
-  let ts = Date.UTC(y, m - 1, d, hh, mm);
+export function localToUtc(y, m, d, hh, mm, tz, ss = 0) {
+  const wall = Date.UTC(y, m - 1, d, hh, mm, ss);
+  let ts = wall;
   // Two passes handle DST transitions.
   for (let i = 0; i < 2; i++) {
-    ts = Date.UTC(y, m - 1, d, hh, mm) - tzOffsetMinutes(tz, new Date(ts)) * 60000;
+    ts = wall - tzOffsetMinutes(tz, new Date(ts)) * 60000;
   }
   return new Date(ts);
 }
