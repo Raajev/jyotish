@@ -44,6 +44,48 @@ export function nearestPadaBoundary(lon) {
   return { arcsec: Math.abs(gap) * 3600, past, otherLon };
 }
 
+// ---------- Divisional charts (Parashari) ----------
+
+export const VARGAS = [
+  { n: 2, name: 'Hora' }, { n: 3, name: 'Drekkana' }, { n: 4, name: 'Chaturthamsa' },
+  { n: 7, name: 'Saptamsa' }, { n: 10, name: 'Dasamsa' }, { n: 12, name: 'Dwadasamsa' },
+  { n: 16, name: 'Shodasamsa' }, { n: 20, name: 'Vimsamsa' }, { n: 24, name: 'Chaturvimsamsa' },
+  { n: 27, name: 'Saptavimsamsa' }, { n: 30, name: 'Trimsamsa' }, { n: 40, name: 'Khavedamsa' },
+  { n: 45, name: 'Akshavedamsa' }, { n: 60, name: 'Shashtiamsa' },
+];
+
+// Trimsamsa parts: [end degree, sign].
+const TRIMSAMSA_ODD = [[5, 0], [10, 10], [18, 8], [25, 2], [30, 6]];
+const TRIMSAMSA_EVEN = [[5, 1], [12, 5], [20, 11], [25, 9], [30, 7]];
+
+// Sign index of lon in divisional chart Dn.
+export function vargaRasiOf(lon, n) {
+  const r = rasiOf(lon);
+  const deg = degInSign(lon);
+  const part = Math.min(n - 1, Math.floor(deg * n / 30));
+  const odd = r % 2 === 0;   // Aries, Gemini, ... are the odd signs
+  const mode = r % 3;        // 0 movable, 1 fixed, 2 dual
+  switch (n) {
+    case 1: return r;
+    case 2: return (part === 0) === odd ? 4 : 3;
+    case 3: return (r + part * 4) % 12;
+    case 4: return (r + part * 3) % 12;
+    case 7: return (r + (odd ? 0 : 6) + part) % 12;
+    case 9: return navamsaRasiOf(lon);
+    case 10: return (r + (odd ? 0 : 8) + part) % 12;
+    case 12: return (r + part) % 12;
+    case 16: return ([0, 4, 8][mode] + part) % 12;
+    case 20: return ([0, 8, 4][mode] + part) % 12;
+    case 24: return ((odd ? 4 : 3) + part) % 12;
+    case 27: return ([0, 3, 6, 9][r % 4] + part) % 12;
+    case 30: return (odd ? TRIMSAMSA_ODD : TRIMSAMSA_EVEN).find(([end]) => deg < end)[1];
+    case 40: return ((odd ? 0 : 6) + part) % 12;
+    case 45: return ([0, 4, 8][mode] + part) % 12;
+    case 60: return (r + part) % 12;
+    default: throw new Error('Unsupported varga D' + n);
+  }
+}
+
 // ---------- Vimshottari dasha ----------
 
 export const DASHA_ORDER = [
@@ -74,10 +116,31 @@ function addMonths(ms, months) {
   return d.getTime() + frac * 30 * 86400000;
 }
 
+function addYears(ms, years, mode) {
+  return mode === 'calendar' ? addMonths(ms, years * 12) : ms + years * YEAR_MS;
+}
+
+// Third dasha level: the nine parts of one antardasha from vimshottari().
+export function pratyantardashas(antar) {
+  const first = DASHA_ORDER.findIndex(d => d.lord === antar.lord);
+  const list = [];
+  let t = antar.start.getTime();
+  let done = 0;
+  for (let i = 0; i < 9; i++) {
+    const { lord, years } = DASHA_ORDER[(first + i) % 9];
+    done += years;
+    const end = i === 8 ? antar.end.getTime() : addYears(antar.start.getTime(), antar.years * done / 120, antar.mode);
+    list.push({ lord, start: new Date(t), end: new Date(end) });
+    t = end;
+  }
+  return list;
+}
+
 // moonLon: sidereal Moon longitude; birth: JS Date.
 // mode 'solar': 365.25-day years. mode 'calendar': balance and periods are added
 // as calendar years/months/days, so pass birth with local time in its UTC fields.
 // Returns [{lord, start, end, antardashas: [{lord, start, end}]}] covering 120y.
+// Pass an antardasha to pratyantardashas() for the third level.
 export function vimshottari(moonLon, birth, mode = 'solar') {
   const nak = nakshatraOf(moonLon);
   const startIdx = nak % 9; // Ashwini -> Ketu
@@ -86,7 +149,7 @@ export function vimshottari(moonLon, birth, mode = 'solar') {
   // Virtual start of the running mahadasha (before birth).
   const firstYears = DASHA_ORDER[startIdx].years;
   const calendar = mode === 'calendar';
-  const add = (ms, years) => calendar ? addMonths(ms, years * 12) : ms + years * YEAR_MS;
+  const add = (ms, years) => addYears(ms, years, mode);
   // Calendar mode counts forward from birth to the end of the first period, then back.
   const origin = calendar
     ? addMonths(add(birth.getTime(), (1 - elapsedFrac) * firstYears), -firstYears * 12)
@@ -108,7 +171,9 @@ export function vimshottari(moonLon, birth, mode = 'solar') {
       const sub = DASHA_ORDER[(startIdx + i + j) % 9];
       subDone += sub.years;
       const aEnd = j === 8 ? end : add(start, years * subDone / 120);
-      antardashas.push({ lord: sub.lord, start: new Date(ta), end: new Date(aEnd) });
+      antardashas.push({
+        lord: sub.lord, start: new Date(ta), end: new Date(aEnd), years: years * sub.years / 120, mode,
+      });
       ta = aEnd;
     }
 
@@ -153,6 +218,12 @@ const ENEMIES = {
   Jupiter: ['Mercury', 'Venus'], Venus: ['Sun', 'Moon'], Saturn: ['Sun', 'Moon', 'Mars'],
 };
 
+// How planet a regards planet b: 'Friend', 'Enemy' or 'Neutral'.
+export function relationOf(a, b) {
+  if (FRIENDS[a].includes(b)) return 'Friend';
+  return ENEMIES[a].includes(b) ? 'Enemy' : 'Neutral';
+}
+
 // '' for Lagna, Rahu and Ketu (traditions differ on the nodes).
 export function dignityOf(name, lon) {
   if (!(name in EXALTED)) return '';
@@ -161,8 +232,7 @@ export function dignityOf(name, lon) {
   if (rasi === (EXALTED[name] + 6) % 12) return 'Debilitated';
   const lord = SIGN_LORDS[rasi];
   if (lord === name) return 'Own';
-  if (FRIENDS[name].includes(lord)) return 'Friend';
-  return ENEMIES[name].includes(lord) ? 'Enemy' : 'Neutral';
+  return relationOf(name, lord);
 }
 
 // Combustion limits in degrees from the Sun: [direct, retrograde].
@@ -173,6 +243,30 @@ export function isCombust(name, lon, sunLon, retro) {
   if (!(name in COMBUST)) return false;
   const gap = Math.abs((lon - sunLon + 540) % 360 - 180);
   return gap <= COMBUST[name][retro ? 1 : 0];
+}
+
+// ---------- Sade Sati ----------
+
+const SADE_SATI_PHASES = { 11: 'Rising (12th)', 0: 'Peak (1st)', 1: 'Setting (2nd)' };
+
+// spans: [{rasi, start, end}] of Saturn in time order. Returns the Sade Sati periods
+// [{start, end, phases: [{name, rasi, start, end}]}]. Saturn's short retrograde exits
+// stay inside one period.
+export function sadeSati(spans, moonRasi) {
+  const periods = [];
+  for (const s of spans) {
+    const name = SADE_SATI_PHASES[(s.rasi - moonRasi + 12) % 12];
+    if (!name) continue;
+    const phase = { name, rasi: s.rasi, start: s.start, end: s.end };
+    const last = periods[periods.length - 1];
+    if (last && s.start - last.end < 2 * YEAR_MS) {
+      last.phases.push(phase);
+      last.end = s.end;
+    } else {
+      periods.push({ start: s.start, end: s.end, phases: [phase] });
+    }
+  }
+  return periods;
 }
 
 // ---------- Avakahada attributes (fixed lookups from Moon's rasi/nakshatra) ----------

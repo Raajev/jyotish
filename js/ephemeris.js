@@ -34,6 +34,39 @@ export function sunriseAfter(dayStart, lat, lon) {
   return new Date((t[0] - 2440587.5) * 86400000);
 }
 
+// Saturn's sidereal sign over time: [{rasi, start, end}] from one JS Date to another,
+// with sign changes found to about a minute.
+export function saturnSignSpans(from, to) {
+  const DAY = 86400000;
+  const flags = swe.SEFLG_SWIEPH | swe.SEFLG_SIDEREAL;
+  const signAt = ms => {
+    const pos = swe.calc_ut(ms / DAY + 2440587.5, swe.SE_SATURN, flags);
+    if (!pos || !Number.isFinite(pos[0])) throw new Error('Ephemeris failed for Saturn');
+    return Math.floor(((pos[0] % 360) + 360) % 360 / 30);
+  };
+  const spans = [];
+  let start = from.getTime();
+  let t = start;
+  let rasi = signAt(t);
+  while (t < to.getTime()) {
+    const next = Math.min(t + 3 * DAY, to.getTime());
+    const nextRasi = signAt(next);
+    if (nextRasi !== rasi) {
+      let lo = t, hi = next;
+      while (hi - lo > 60000) {
+        const mid = (lo + hi) / 2;
+        if (signAt(mid) === rasi) lo = mid; else hi = mid;
+      }
+      spans.push({ rasi, start: new Date(start), end: new Date(hi) });
+      start = hi;
+      rasi = nextRasi;
+    }
+    t = next;
+  }
+  spans.push({ rasi, start: new Date(start), end: new Date(t) });
+  return spans;
+}
+
 // utcDate: JS Date (an instant). lat/lon in degrees, east/north positive.
 export function computeChart(utcDate, lat, lon) {
   const jd = swe.julday(

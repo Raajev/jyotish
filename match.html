@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kundli Matching - Jyotish Kundali</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1>Kundli Matching</h1>
+  <p class="tagline">Ashtakoota, 36 gunas, from both Moon positions. <a href="index.html">Back to kundali</a></p>
+</header>
+
+<main>
+  <form id="match-form" autocomplete="off">
+    <fieldset>
+      <legend>Bride</legend>
+      <div id="bride-fields" class="person"></div>
+    </fieldset>
+    <fieldset>
+      <legend>Groom</legend>
+      <div id="groom-fields" class="person"></div>
+    </fieldset>
+    <datalist id="tz-list"></datalist>
+    <button type="submit" id="btn-match">Match</button>
+    <p id="status" class="status"></p>
+  </form>
+
+  <section id="results" hidden>
+    <h2>Total: <span id="score"></span></h2>
+    <div id="moons" class="panchanga"></div>
+    <div class="table-wrap">
+      <table id="koota-table">
+        <thead><tr><th>Koota</th><th>Bride</th><th>Groom</th><th>Points</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div id="match-notes" class="boundary-notes" hidden>
+      <b>Notes</b>
+      <ul></ul>
+    </div>
+    <p class="hint">Point tables for Vashya, Yoni and Gana vary between sources, so other sites can differ by a few points. Dosha cancellation rules are not applied.</p>
+  </section>
+</main>
+
+<footer>
+  <p>Calculations only, no predictions. Powered by <a href="https://www.astro.com/swisseph/" rel="noopener">Swiss Ephemeris</a> (AGPL/GPL). Ayanamsa: Lahiri (Chitrapaksha).</p>
+</footer>
+
+<script type="module" src="js/match.js"></script>
+</body>
+</html>

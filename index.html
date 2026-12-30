@@ -9,13 +9,13 @@
 <body>
 <header>
   <h1>Jyotish Kundali</h1>
-  <p class="tagline">Lagna kundali, navamsa &amp; Vimshottari dasha &mdash; Lahiri ayanamsa, Swiss Ephemeris</p>
+  <p class="tagline">Lagna kundali, navamsa &amp; Vimshottari dasha &mdash; Lahiri ayanamsa, Swiss Ephemeris. <a href="match.html">Kundli matching</a></p>
 </header>
 
 <main>
   <form id="birth-form" autocomplete="off">
     <div class="field-row">
-      <label>Date of birth <span id="date-format-hint"></span>
+      <label>Date of birth <span id="in-hint"></span>
         <input type="date" id="in-date" required>
       </label>
       <label>Time of birth
@@ -29,8 +29,8 @@
     <label>Place of birth
       <input type="text" id="in-place" placeholder="City name, e.g. Jaipur" spellcheck="false">
     </label>
-    <div id="place-results" class="place-results" hidden></div>
-    <p id="place-chosen" class="place-chosen"></p>
+    <div id="in-results" class="place-results" hidden></div>
+    <p id="in-chosen" class="place-chosen"></p>
 
     <details id="manual-loc">
       <summary>Enter coordinates manually</summary>
@@ -72,6 +72,12 @@
         <figcaption>Navamsa (D9)</figcaption>
         <div id="chart-d9"></div>
       </figure>
+      <figure>
+        <figcaption><label class="varga-pick">Divisional chart
+          <select id="varga-select"></select></label></figcaption>
+        <div id="chart-varga"></div>
+        <p class="hint">Higher divisions need an exact birth time: the D60 lagna changes about every 2 minutes.</p>
+      </figure>
     </div>
 
     <h2>Planetary Positions</h2>
@@ -87,7 +93,7 @@
 
     <h2>Vimshottari Mahadasha</h2>
     <div id="dasha-summary" class="panchanga"></div>
-    <p class="hint">Tap a mahadasha row to see its antardashas.</p>
+    <p class="hint">Tap a mahadasha row to see its antardashas, and an antardasha to see its pratyantardashas.</p>
     <label class="dasha-mode">Date method
       <select id="dasha-mode">
         <option value="solar">365.25-day years</option>
@@ -98,6 +104,29 @@
       <table id="dasha-table">
         <thead>
           <tr><th>Mahadasha</th><th>From</th><th>To</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <h2>Current Transits</h2>
+    <p class="hint" id="transit-time"></p>
+    <div class="table-wrap">
+      <table id="transit-table">
+        <thead>
+          <tr><th>Graha</th><th>Sign</th><th>Degree</th><th>Nakshatra</th><th>From lagna</th><th>From Moon</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <h2>Sade Sati</h2>
+    <div id="sade-sati-now" class="panchanga"></div>
+    <p class="hint">Saturn in the 12th, 1st and 2nd signs from the Moon, for 100 years from birth. Tap a row to see the phases. Saturn can leave a sign and return while retrograde, so a phase may appear more than once.</p>
+    <div class="table-wrap">
+      <table id="sade-sati-table">
+        <thead>
+          <tr><th>Period</th><th>From</th><th>To</th></tr>
         </thead>
         <tbody></tbody>
       </table>

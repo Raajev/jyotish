@@ -1,9 +1,10 @@
 # Jyotish Kundali Calculator
 
 Static, mobile-friendly Vedic astrology calculator. Computes lagna kundali (D1),
-navamsa (D9), planetary positions, panchanga at birth, and Vimshottari
-mahadasha/antardasha from birth date, time, and place. Calculations only, no
-predictions.
+navamsa (D9) and 14 other divisional charts, planetary positions, panchanga at birth,
+Vimshottari dasha to three levels, current transits and Sade Sati dates from birth date,
+time, and place. A second page (`match.html`) scores 36-guna matching. Calculations only,
+no predictions.
 
 Everything runs in the browser; the only network call is city lookup
 (Open-Meteo geocoding). With manual coordinates it works fully offline.
@@ -19,6 +20,10 @@ Everything runs in the browser; the only network call is city lookup
 - Vara: Vedic day, sunrise to sunrise (upper limb with refraction); calendar day if the
   Sun does not rise
 - Dignity: exalted, debilitated, own, else natural friendship with the sign lord; not given for Rahu/Ketu
+- Divisional charts: Parashari rules (D2 uses only Leo and Cancer)
+- Sade Sati: Saturn in the 12th, 1st and 2nd sidereal signs from the Moon
+- Matching: Vashya, Yoni and Gana points from the Maitreya tables, Graha Maitri 5/4/3/1/0.5/0;
+  tables vary between sources. Dosha cancellation rules are not applied
 - Combust within (degrees from Sun): Moon 12, Mars 17, Mercury 14 (12 retrograde), Jupiter 11,
   Venus 10 (8 retrograde), Saturn 15
 
