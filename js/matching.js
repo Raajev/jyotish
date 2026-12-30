@@ -1,11 +1,11 @@
 // Ashtakoota (36 guna) matching from two sidereal Moon longitudes. Pure functions.
 // Vashya, Yoni and Gana follow the Maitreya tables (saravali.github.io/astrology/astakoota.html);
 // Graha Maitri uses the common 5/4/3/1/0.5/0 scale. Tables are indexed [bride][groom].
-import { avakahada, rasiOf, degInSign, nakshatraOf, signLordOf, relationOf, SIGNS } from './jyotish.js';
+import { avakahada, rasiOf, nakshatraOf, signLordOf, relationOf, SIGNS, VASHYA_NAMES, vashyaClass } from './jyotish.js';
 
 const VARNA_RANK = { Shudra: 0, Vaishya: 1, Kshatriya: 2, Brahmin: 3 };
 
-const VASHYA_NAMES = ['Chatushpada', 'Manava', 'Jalachara', 'Vanachara', 'Keeta'];
+// Rows and columns in VASHYA_NAMES order.
 const VASHYA_POINTS = [
   [2, 0, 0, 0.5, 0],
   [1, 2, 1, 0.5, 1],
@@ -13,13 +13,6 @@ const VASHYA_POINTS = [
   [0, 0, 0, 2, 0],
   [1, 1, 1, 0, 2],
 ];
-
-// Sagittarius and Capricorn change class at 15 degrees.
-export function vashyaClass(lon) {
-  const firstHalf = degInSign(lon) < 15;
-  const byRasi = [0, 0, 1, 2, 3, 1, 1, 4, firstHalf ? 1 : 0, firstHalf ? 0 : 2, 1, 2];
-  return byRasi[rasiOf(lon)];
-}
 
 // Yoni index per nakshatra: horse, elephant, sheep, serpent, dog, cat, rat, cow,
 // buffalo, tiger, deer, monkey, mongoose, lion.

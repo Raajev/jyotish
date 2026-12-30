@@ -274,10 +274,14 @@ export function sadeSati(spans, moonRasi) {
 const VARNAS = ['Kshatriya', 'Vaishya', 'Shudra', 'Brahmin']; // fire, earth, air, water
 const TATVAS = ['Agni (fire)', 'Prithvi (earth)', 'Vayu (air)', 'Jala (water)'];
 
-const VASHYAS = [
-  'Chatushpada', 'Chatushpada', 'Manava', 'Jalachara', 'Vanachara', 'Manava',
-  'Manava', 'Keeta', 'Chatushpada', 'Jalachara', 'Manava', 'Jalachara',
-];
+export const VASHYA_NAMES = ['Chatushpada', 'Manava', 'Jalachara', 'Vanachara', 'Keeta'];
+
+// Sagittarius and Capricorn change class at 15 degrees.
+export function vashyaClass(lon) {
+  const firstHalf = degInSign(lon) < 15;
+  const byRasi = [0, 0, 1, 2, 3, 1, 1, 4, firstHalf ? 1 : 0, firstHalf ? 0 : 2, 1, 2];
+  return byRasi[rasiOf(lon)];
+}
 
 // Yoni animal per nakshatra (Ashwini..Revati).
 const YONIS = [
@@ -302,7 +306,7 @@ export function avakahada(moonLon) {
   const nak = nakshatraOf(moonLon);
   return {
     varna: VARNAS[rasi % 4],
-    vashya: VASHYAS[rasi],
+    vashya: VASHYA_NAMES[vashyaClass(moonLon)],
     yoni: YONIS[nak],
     gana: GANAS[nak],
     nadi: NADI_PATTERN[nak % 6],
