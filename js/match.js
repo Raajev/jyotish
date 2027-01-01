@@ -1,15 +1,18 @@
 import { initEphemeris, setAyanamsa, computeChart } from './ephemeris.js';
 import { SIGNS, NAKSHATRAS, rasiOf, nakshatraOf, padaOf, fmtDegree, nearestPadaBoundary } from './jyotish.js';
 import { birthFieldsHtml, bindBirthFields, fillTimezones } from './birth-form.js';
-import { matchKundli } from './matching.js';
+import { matchKundli, manglik } from './matching.js';
+import { bindPeoplePicker, bindPeopleBackup } from './people-ui.js';
 
 const $ = id => document.getElementById(id);
 const ephemerisReady = initEphemeris();
-const read = {};
+const forms = {};
 for (const who of ['bride', 'groom']) {
   $(who + '-fields').innerHTML = birthFieldsHtml(who);
-  read[who] = bindBirthFields(who);
+  forms[who] = bindBirthFields(who);
+  bindPeoplePicker($(who + '-people'), forms[who]);
 }
+bindPeopleBackup($('people-backup'));
 fillTimezones();
 
 const NAMES = { bride: 'Bride', groom: 'Groom' };
@@ -23,17 +26,19 @@ $('match-form').addEventListener('submit', async ev => {
   try {
     await ephemerisReady;
     setAyanamsa($('ayanamsa').value);
-    const moon = {};
+    const moon = {}, mars = {};
     for (const who of ['bride', 'groom']) {
       let birth;
       try {
-        birth = read[who]();
+        birth = forms[who].read();
       } catch (err) {
         throw new Error(`${NAMES[who]}: ${err.message}`);
       }
-      moon[who] = computeChart(birth.utc, birth.lat, birth.lon).planets.find(p => p.key === 'Mo').lon;
+      const chart = computeChart(birth.utc, birth.lat, birth.lon);
+      moon[who] = chart.planets.find(p => p.key === 'Mo').lon;
+      mars[who] = manglik(chart);
     }
-    render(moon);
+    render(moon, mars);
     status.textContent = '';
   } catch (err) {
     status.textContent = err.message;
@@ -47,7 +52,7 @@ $('ayanamsa').addEventListener('change', () => {
   if (!$('results').hidden) $('match-form').requestSubmit();
 });
 
-function render(moon) {
+function render(moon, mars) {
   const result = matchKundli(moon.bride, moon.groom);
   $('score').textContent = `${result.total} / ${result.max}`;
 
@@ -59,6 +64,11 @@ function render(moon) {
 
   $('koota-table').querySelector('tbody').innerHTML = result.kootas.map(k =>
     `<tr><td>${k.name}</td><td>${k.bride}</td><td>${k.groom}</td><td>${k.points} / ${k.max}</td></tr>`).join('');
+
+  $('manglik-table').querySelector('tbody').innerHTML = mars.bride.map((row, i) => {
+    const cell = r => `<td>${r.manglik ? '<b>Yes</b>' : 'No'} (house ${r.house})</td>`;
+    return `<tr><td>${row.from}</td>${cell(row)}${cell(mars.groom[i])}</tr>`;
+  }).join('');
 
   const notes = [...result.notes];
   for (const who of ['bride', 'groom']) {

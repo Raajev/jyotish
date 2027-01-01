@@ -9,13 +9,16 @@ import {
 import { renderNorthIndian } from './chart.js';
 import { localToUtc } from './geocode.js';
 import { bindBirthFields, fillTimezones } from './birth-form.js';
+import { bindPeoplePicker, bindPeopleBackup } from './people-ui.js';
 
 const $ = id => document.getElementById(id);
 let lastDasha = null; // {moonLon, birth} of the chart on screen
 let lastBodies = null; // lagna and planets of the chart on screen
 let ephemerisReady = initEphemeris(); // start loading WASM immediately
 
-const readBirth = bindBirthFields('in');
+const birthForm = bindBirthFields('in');
+bindPeoplePicker($('in-people'), birthForm);
+bindPeopleBackup($('people-backup'));
 fillTimezones();
 
 for (const { n, name } of VARGAS) {
@@ -37,7 +40,7 @@ $('birth-form').addEventListener('submit', async ev => {
   $('btn-calc').disabled = true;
 
   try {
-    const birth = readBirth();
+    const birth = birthForm.read();
     const { y, m, d, lat, lon, tz, utc } = birth;
     await ephemerisReady;
     setAyanamsa($('ayanamsa').value);

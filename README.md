@@ -3,8 +3,11 @@
 Static, mobile-friendly Vedic astrology calculator. Computes lagna kundali (D1),
 navamsa (D9) and 14 other divisional charts, planetary positions, panchanga at birth,
 Vimshottari dasha to three levels, current transits and Sade Sati dates from birth date,
-time, and place. A second page (`match.html`) scores 36-guna matching. Calculations only,
-no predictions.
+time, and place. A second page (`match.html`) scores 36-guna matching, shows the textual
+exceptions as notes, and checks Manglik. Calculations only, no predictions.
+
+People can be saved in the browser (localStorage) and moved with an exported JSON file.
+Saved details are never uploaded. Exported files hold birth details: do not commit them.
 
 Everything runs in the browser; the only network call is city lookup
 (Open-Meteo geocoding). With manual coordinates it works fully offline.
@@ -24,8 +27,12 @@ Everything runs in the browser; the only network call is city lookup
 - Dignity: exalted, debilitated, own, else natural friendship with the sign lord; not given for Rahu/Ketu
 - Divisional charts: Parashari rules (D2 uses only Leo and Cancer)
 - Sade Sati: Saturn in the 12th, 1st and 2nd sidereal signs from the Moon
-- Matching: Vashya, Yoni and Gana points from the Maitreya tables, Graha Maitri 5/4/3/1/0.5/0;
-  tables vary between sources. Dosha cancellation rules are not applied
+- Varna (Moon sign), Yoni, Gana and Nadi (Moon nakshatra): as in Muhurta Chintamani 6.22, 6.25-26, 6.29, 6.34
+- Matching: Vashya and Yoni points from the Maitreya tables, Gana points from the Kedar Datt Joshi
+  edition of Muhurta Chintamani (p. 340), Graha Maitri 5/4/3/1/0.5/0; tables vary between sources
+- Exceptions for Nadi, Gana and Bhakoot (Muhurta Chintamani 6.32, 6.33, 6.37) are notes only and
+  never change the total. The Tara and Vashya route in 6.32 is not checked
+- Manglik: Mars in 1, 4, 7, 8 or 12 from the lagna, also shown from the Moon and Venus
 - Combust within (degrees from Sun): Moon 12, Mars 17, Mercury 14 (12 retrograde), Jupiter 11,
   Venus 10 (8 retrograde), Saturn 15
 

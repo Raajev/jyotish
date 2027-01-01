@@ -187,3 +187,18 @@ fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 0; padding
 legend { font-weight: 600; padding: 0 0.4rem; color: var(--accent); }
 .person { display: flex; flex-direction: column; gap: 0.8rem; }
 #match-notes { margin: 1rem 0; }
+.people, #people-backup { border: 1px dashed var(--line); border-radius: 8px; padding: 0.7rem; }
+.people { display: flex; flex-direction: column; gap: 0.6rem; }
+.people-row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: flex-end; }
+.people-row label { min-width: 140px; }
+.people-row button {
+  font: inherit;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--accent);
+  cursor: pointer;
+}
+.people-row button:disabled { opacity: 0.45; cursor: default; }
+.people-msg:empty { display: none; }

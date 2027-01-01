@@ -1,7 +1,12 @@
 // Ashtakoota (36 guna) matching from two sidereal Moon longitudes. Pure functions.
-// Vashya, Yoni and Gana follow the Maitreya tables (saravali.github.io/astrology/astakoota.html);
-// Graha Maitri uses the common 5/4/3/1/0.5/0 scale. Tables are indexed [bride][groom].
-import { avakahada, rasiOf, nakshatraOf, signLordOf, relationOf, SIGNS, VASHYA_NAMES, vashyaClass } from './jyotish.js';
+// Vashya and Yoni follow the Maitreya tables (saravali.github.io/astrology/astakoota.html).
+// Gana, and the exceptions shown as notes, follow Muhurta Chintamani chapter 6 ("MC") with the
+// Piyushadhara and Pitambara commentaries, ed. Kedar Datt Joshi; Gana table on p. 340.
+// Graha Maitri uses its 5/4/3/1/0.5/0 scale. Tables are indexed [bride][groom].
+import {
+  avakahada, rasiOf, nakshatraOf, padaOf, navamsaRasiOf, houseOf, signLordOf, relationOf,
+  SIGNS, VASHYA_NAMES, vashyaClass,
+} from './jyotish.js';
 
 const VARNA_RANK = { Shudra: 0, Vaishya: 1, Kshatriya: 2, Brahmin: 3 };
 
@@ -40,9 +45,9 @@ const YONI_POINTS = [
 
 const GANA_INDEX = { Deva: 0, Manushya: 1, Rakshasa: 2 };
 const GANA_POINTS = [
+  [6, 5, 1],
   [6, 6, 0],
-  [5, 6, 0],
-  [1, 0, 6],
+  [0, 0, 6],
 ];
 
 const TARAS = ['Janma', 'Sampat', 'Vipat', 'Kshema', 'Pratyari', 'Sadhaka', 'Vadha', 'Mitra', 'Ati-Mitra'];
@@ -57,6 +62,30 @@ function maitriPoints(a, b) {
     'Friend-Friend': 5, 'Friend-Neutral': 4, 'Neutral-Neutral': 3,
     'Enemy-Friend': 1, 'Enemy-Neutral': 0.5, 'Enemy-Enemy': 0,
   }[pair];
+}
+
+// Houses of Mars that make a chart Manglik: verse quoted in the commentary on MC 6.7.
+const MANGLIK_HOUSES = [1, 4, 7, 8, 12];
+
+// Mars counted from the lagna, Moon and Venus: [{from, house, manglik}].
+export function manglik({ asc, planets }) {
+  const lon = key => planets.find(p => p.key === key).lon;
+  return [['Lagna', asc], ['Moon', lon('Mo')], ['Venus', lon('Ve')]].map(([from, ref]) => {
+    const house = houseOf(lon('Ma'), ref);
+    return { from, house, manglik: MANGLIK_HOUSES.includes(house) };
+  });
+}
+
+// MC 6.37: why a shared Nadi (or a Gana mismatch) is not counted, or '' if it is.
+function closeStarException(brideMoon, groomMoon) {
+  const sameSign = rasiOf(brideMoon) === rasiOf(groomMoon);
+  const sameNak = nakshatraOf(brideMoon) === nakshatraOf(groomMoon);
+  if (sameSign && !sameNak) return 'same sign but different nakshatras';
+  if (sameNak && !sameSign) return 'same nakshatra but different signs';
+  if (sameNak && padaOf(brideMoon) !== padaOf(groomMoon)) {
+    return 'same nakshatra but different padas; the commentary allows this only when needed';
+  }
+  return '';
 }
 
 // Returns {total, max, kootas: [{name, bride, groom, points, max}], notes: [string]}.
@@ -86,10 +115,34 @@ export function matchKundli(brideMoon, groomMoon) {
   ];
 
   const notes = [];
-  if (sameNadi) notes.push(`Same Nadi (${b.nadi}): 0 of 8. Traditionally called Nadi dosha.`);
+  const closeStars = closeStarException(brideMoon, groomMoon);
+  const signPoints = maitriPoints(bl, gl);
+  const bnl = signLordOf(navamsaRasiOf(brideMoon) * 30), gnl = signLordOf(navamsaRasiOf(groomMoon) * 30);
+  const navamsaFriends = maitriPoints(bnl, gnl) === 5;
+  const lords = (x, y) => (x === y ? `the same lord (${x})` : `friendly lords (${x} and ${y})`);
+
+  if (sameNadi) {
+    notes.push(`Same Nadi (${b.nadi}): 0 of 8. Traditionally called Nadi dosha. `
+      + (closeStars ? `Exception applies (6.37): ${closeStars}.` : 'No exception found in 6.37.'));
+  }
+  if (b.gana !== g.gana && (b.gana === 'Rakshasa' || g.gana === 'Rakshasa')) {
+    let why = '';
+    if (signPoints === 5) why = `(6.33): the Moon signs have ${lords(bl, gl)}`;
+    else if (navamsaFriends) why = `(6.33): the Moon navamsas have ${lords(bnl, gnl)}`;
+    else if (closeStars) why = `(6.37): ${closeStars}`;
+    notes.push(`Gana ${b.gana} and ${g.gana}. Traditionally called Gana dosha. `
+      + (why ? `Exception applies ${why}.` : 'No exception found in 6.33 or 6.37.'));
+  }
   if (badBhakoot) {
     const pair = { 2: '2/12', 12: '2/12', 5: '5/9', 9: '5/9', 6: '6/8', 8: '6/8' }[apart];
-    notes.push(`Moon signs are ${pair} from each other: 0 of 7. Traditionally called Bhakoot dosha.`);
+    // The commentary lists the friendly 6/8 pairs, and they include friend-neutral lords.
+    // For 5/9 it accepts only mutual friends; 2/12 is treated the same way here.
+    const friendly = signPoints >= (pair === '6/8' ? 4 : 5);
+    let verdict = 'No exception found in 6.32.';
+    if (sameNadi && !closeStars) verdict = 'The exceptions in 6.32 need the Nadi to be clear, and it is not.';
+    else if (friendly) verdict = `Exception applies (6.32): the signs have ${lords(bl, gl)}.`;
+    else if (navamsaFriends) verdict = `Possible exception (6.32): the Moon navamsas have ${lords(bnl, gnl)}, but those lords must also be strong, which is not checked here.`;
+    notes.push(`Moon signs are ${pair} from each other: 0 of 7. Traditionally called Bhakoot dosha. ${verdict}`);
   }
   return { total: kootas.reduce((s, k) => s + k.points, 0), max: 36, kootas, notes };
 }

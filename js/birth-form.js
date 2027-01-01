@@ -1,10 +1,11 @@
 // Birth date, time and place fields, shared by the kundli and matching pages.
 // Element ids are `${prefix}-date`, `-time`, `-sec`, `-place`, `-results`, `-chosen`,
-// `-lat`, `-lon`, `-tz` and `-hint`.
+// `-lat`, `-lon`, `-tz` and `-hint`, plus `-people` for the saved-people picker.
 import { searchPlace, localToUtc, isValidTimezone } from './geocode.js';
 
 export function birthFieldsHtml(prefix) {
   return `
+    <div id="${prefix}-people" class="people"></div>
     <div class="field-row">
       <label>Date of birth <span id="${prefix}-hint"></span>
         <input type="date" id="${prefix}-date" required>
@@ -48,8 +49,9 @@ export function fillTimezones() {
   }
 }
 
-// Wires up the fields and returns read(), which gives
-// {y, m, d, hh, mm, ss, lat, lon, tz, utc} or throws an Error with a user message.
+// Wires up the fields and returns {read, details, fill}. read() gives
+// {y, m, d, hh, mm, ss, lat, lon, tz, label, utc} or throws an Error with a user message.
+// details() gives the same entry in the saved-people form, and fill() puts one back.
 export function bindBirthFields(prefix) {
   const $ = name => document.getElementById(`${prefix}-${name}`);
   let chosen = null; // {label, lat, lon, tz}
@@ -83,6 +85,8 @@ export function bindBirthFields(prefix) {
     }, 350);
   });
 
+  const describe = r => `${r.label}  (${r.lat.toFixed(4)}, ${r.lon.toFixed(4)}, ${r.tz})`;
+
   function showResults(results) {
     const box = $('results');
     box.textContent = '';
@@ -93,7 +97,7 @@ export function bindBirthFields(prefix) {
       b.addEventListener('click', () => {
         chosen = r;
         $('place').value = r.label;
-        $('chosen').textContent = `${r.label}  (${r.lat.toFixed(4)}, ${r.lon.toFixed(4)}, ${r.tz})`;
+        $('chosen').textContent = describe(r);
         box.hidden = true;
       });
       box.appendChild(b);
@@ -101,7 +105,7 @@ export function bindBirthFields(prefix) {
     box.hidden = results.length === 0;
   }
 
-  return function read() {
+  function read() {
     const [y, m, d] = $('date').value.split('-').map(Number);
     const [hh, mm] = $('time').value.split(':').map(Number);
     const ss = $('sec').value === '' ? 0 : Number($('sec').value);
@@ -110,12 +114,37 @@ export function bindBirthFields(prefix) {
     let lat = parseFloat($('lat').value);
     let lon = parseFloat($('lon').value);
     let tz = $('tz').value.trim();
+    let label = '';
     if (Number.isNaN(lat) || Number.isNaN(lon)) {
       if (!chosen) throw new Error('Pick a place from the search results or enter coordinates manually.');
-      ({ lat, lon, tz } = chosen);
+      ({ lat, lon, tz, label } = chosen);
     }
     if (!tz) throw new Error('Timezone is required with manual coordinates (e.g. Asia/Kolkata).');
     if (!isValidTimezone(tz)) throw new Error('Unknown timezone: ' + tz);
-    return { y, m, d, hh, mm, ss, lat, lon, tz, utc: localToUtc(y, m, d, hh, mm, tz, ss) };
-  };
+    return { y, m, d, hh, mm, ss, lat, lon, tz, label, utc: localToUtc(y, m, d, hh, mm, tz, ss) };
+  }
+
+  function details() {
+    if (!$('date').value || !$('time').value) throw new Error('Enter the date and time of birth first.');
+    const { ss, lat, lon, tz, label } = read();
+    return { date: $('date').value, time: $('time').value.slice(0, 5), sec: ss, label, lat, lon, tz };
+  }
+
+  function fill(p) {
+    clearTimeout(timer);
+    latest++; // drop any place search still running
+    $('results').hidden = true;
+    $('date').value = p.date;
+    $('time').value = p.time;
+    $('sec').value = p.sec || '';
+    chosen = p.label ? { label: p.label, lat: p.lat, lon: p.lon, tz: p.tz } : null;
+    $('place').value = p.label;
+    $('chosen').textContent = chosen ? describe(chosen) : '';
+    $('lat').value = chosen ? '' : p.lat;
+    $('lon').value = chosen ? '' : p.lon;
+    $('tz').value = chosen ? '' : p.tz;
+    $('lat').closest('details').open = !chosen;
+  }
+
+  return { read, details, fill };
 }

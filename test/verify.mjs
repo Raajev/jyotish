@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import SwissEph from '../vendor/src/swisseph.js';
 import { initEphemeris, setAyanamsa, computeChart, saturnSignSpans } from '../js/ephemeris.js';
 import { localToUtc } from '../js/geocode.js';
-import { matchKundli } from '../js/matching.js';
+import { matchKundli, manglik } from '../js/matching.js';
+import { checkPerson, toBackup, parseBackup, mergePeople } from '../js/people.js';
 import {
   SIGNS, NAKSHATRAS, rasiOf, nakshatraOf, padaOf, navamsaRasiOf, vimshottari, panchanga,
   avakahada, payaOf, vargaRasiOf, pratyantardashas, sadeSati,
@@ -223,6 +224,84 @@ for (const mode of ['solar', 'calendar']) {
     if (pts !== (zero ? 0 : 7)) bad.push(b + '-' + g);
   }
   check('matching: Bhakoot for all 144 sign pairs', bad.length === 0, bad.join(' '));
+}
+
+// 16. Attributes and exceptions against Muhurta Chintamani chapter 6 (Kedar Datt Joshi edition).
+//     Nakshatras are numbered from 0 = Ashwini.
+{
+  const mid = n => (n + 0.5) * 360 / 27;
+  const av = n => avakahada(mid(n));
+  const all = [...Array(27).keys()];
+
+  // 6.25-26. Mongoose is Uttara Ashadha here; the text adds Abhijit, which is outside the 27.
+  const yonis = {
+    horse: [0, 23], buffalo: [14, 12], lion: [22, 24], elephant: [1, 26], sheep: [7, 2], monkey: [21, 19],
+    mongoose: [20], serpent: [4, 3], deer: [17, 16], dog: [18, 5], cat: [6, 8], rat: [9, 10],
+    tiger: [15, 13], cow: [11, 25],
+  };
+  const wrongYoni = Object.entries(yonis).flatMap(([y, ns]) => ns.filter(n => !av(n).yoni.includes(y)));
+  check('yoni: 27 nakshatras match MC 6.25-26', wrongYoni.length === 0 && Object.values(yonis).flat().length === 27);
+  const enemies = [['horse', 'buffalo'], ['lion', 'elephant'], ['sheep', 'monkey'], ['mongoose', 'serpent'],
+    ['deer', 'dog'], ['cat', 'rat'], ['tiger', 'cow']];
+  const yoniPts = (a, b) => matchKundli(mid(yonis[a][0]), mid(yonis[b][0])).kootas.find(k => k.name === 'Yoni').points;
+  check('yoni: the 7 enemy pairs score 0', enemies.every(([a, b]) => yoniPts(a, b) === 0 && yoniPts(b, a) === 0));
+
+  const rakshasa = [9, 8, 22, 17, 18, 23, 2, 13, 15], manushya = [10, 19, 24, 11, 20, 25, 3, 1, 5]; // 6.29
+  check('gana: 27 nakshatras match MC 6.29', all.every(n =>
+    av(n).gana === (rakshasa.includes(n) ? 'Rakshasa' : manushya.includes(n) ? 'Manushya' : 'Deva')));
+  const rasiVarna = ['Kshatriya', 'Vaishya', 'Shudra', 'Brahmin']; // 6.22
+  check('varna: 12 signs match MC 6.22', all.slice(0, 12).every(r => avakahada(r * 30 + 10).varna === rasiVarna[r % 4]));
+
+  const ganaPts = (b, g) => matchKundli(mid(b), mid(g)).kootas.find(k => k.name === 'Gana').points;
+  const D = 0, M = 1, R = 2;
+  const got = [D, M, R].map(b => [D, M, R].map(g => ganaPts(b, g)).join(' ')).join(' / ');
+  check('gana: points match the table on p. 340', got === '6 5 1 / 6 6 0 / 0 0 6', got);
+
+  // Commentary on 6.32: the friendly 6/8 pairs (signs 0 = Aries). Tested where the Nadi differs.
+  const friendly68 = ['0-7', '1-6', '3-8', '4-11', '2-9', '5-10'];
+  const wrong = [];
+  let seen68 = 0, weak59 = new Set();
+  for (let b = 0; b < 108; b++) for (let g = 0; g < 108; g++) {
+    const bm = (b + 0.5) * 10 / 3, gm = (g + 0.5) * 10 / 3;
+    const br = rasiOf(bm), gr = rasiOf(gm), apart = (gr - br + 12) % 12;
+    if (avakahada(bm).nadi === avakahada(gm).nadi) continue;
+    const key = [br, gr].sort((x, y) => x - y).join('-');
+    const note = matchKundli(bm, gm).notes.find(n => n.includes('Bhakoot'));
+    const applies = !!note && note.includes('Exception applies');
+    if (apart === 5 || apart === 7) {
+      seen68++;
+      if (applies !== friendly68.includes(key)) wrong.push(key);
+    }
+    if ((apart === 4 || apart === 8) && !applies) weak59.add(key);
+  }
+  check('bhakoot: friendly 6/8 pairs match the commentary', seen68 > 0 && wrong.length === 0, [...new Set(wrong)].join(' '));
+  // It names four bad 5/9 pairs; every other trine has one lord or mutual friends.
+  check('bhakoot: 5/9 pairs without exception are the four named', [...weak59].sort().join(' ') === '2-10 3-11 3-7 5-9',
+    [...weak59].sort().join(' '));
+
+  const nadiNote = (b, g) => matchKundli(b, g).notes.find(n => n.includes('Nadi dosha')) || '';
+  check('nadi: Krittika and Rohini in Taurus are an exception', nadiNote(35, 45).includes('Exception applies'));
+  check('nadi: Krittika in Aries and Taurus is an exception', nadiNote(28, 35).includes('Exception applies'));
+  check('nadi: same pada is not an exception', nadiNote(100, 100).includes('No exception'));
+  check('nadi: Ashwini and Ardra are not an exception', nadiNote(5, 70).includes('No exception'));
+
+  const chart = { asc: 5, planets: [{ key: 'Mo', lon: 65 }, { key: 'Ve', lon: 185 }, { key: 'Ma', lon: 190 }] };
+  const mars = manglik(chart).map(r => r.house + (r.manglik ? 'Y' : 'N')).join(' ');
+  check('manglik: Mars in 7th from lagna, 5th from Moon, 1st from Venus', mars === '7Y 5N 1Y', mars);
+}
+
+// 17. Saved people: validation, backup round trip and merge.
+{
+  const a = { name: 'Test A', date: '1947-08-15', time: '00:00', sec: 0, label: 'Delhi, India', lat: 28.6667, lon: 77.2167, tz: 'Asia/Kolkata' };
+  const other = { ...a, time: '01:00' };
+  const fails = p => { try { checkPerson(p); return false; } catch { return true; } };
+  check('people: backup round trip', JSON.stringify(parseBackup(toBackup([a]))) === JSON.stringify([a]));
+  check('people: bad entries are refused', [{ ...a, name: ' ' }, { ...a, date: '1947-02-30' }, { ...a, time: '24:00' },
+    { ...a, lat: 91 }, { ...a, lon: null }, { ...a, tz: 'Nowhere/X' }, { ...a, sec: 60 }, null].every(fails));
+  const m = mergePeople([a], [a, other]);
+  check('people: merge keeps both and skips copies', m.added === 1 && m.skipped === 1
+    && m.people.map(p => p.name).join() === 'Test A,Test A (2)' && m.people[0].time === '00:00');
+  check('people: importing the same file again adds no one', mergePeople(m.people, [a, other]).added === 0);
 }
 
 swe.close();

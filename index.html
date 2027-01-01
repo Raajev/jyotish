@@ -14,6 +14,7 @@
 
 <main>
   <form id="birth-form" autocomplete="off">
+    <div id="in-people" class="people"></div>
     <div class="field-row">
       <label>Date of birth <span id="in-hint"></span>
         <input type="date" id="in-date" required>
@@ -57,6 +58,7 @@
 
     <button type="submit" id="btn-calc">Calculate</button>
     <p id="status" class="status"></p>
+    <details id="people-backup"></details>
   </form>
 
   <section id="results" hidden>
